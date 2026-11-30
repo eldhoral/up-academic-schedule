@@ -6,11 +6,15 @@ import { loadMenitIdle } from '@/lib/settings'
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
+  // The reset-password mail (resetPasswordAction) links here with the recovery token's hash.
+  const tokenHash = searchParams.get('type') === 'recovery' ? searchParams.get('token_hash') : null
   const next = searchParams.get('next') ?? '/'
 
-  if (code) {
+  if (code || tokenHash) {
     const supabase = await createClient()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { error } = code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash! })
     if (!error) {
       const forwardedHost = request.headers.get('x-forwarded-host')
       const isLocalEnv = process.env.NODE_ENV === 'development'

@@ -9,6 +9,7 @@ import { loadMenitIdle } from '@/lib/settings'
 import { humanDbError } from '@/lib/db-error'
 import { emailLogin } from '@/lib/penilaian/akun-eksternal'
 import { eksternalAktif } from '@/lib/penilaian/akses'
+import { smtpTransport } from '@/lib/mailer'
 
 export type AuthState = {
   error?: string
@@ -129,10 +130,30 @@ export async function resetPasswordAction(email: string): Promise<AuthState> {
   const headerStore = await headers()
   const origin = headerStore.get('origin') || 'http://localhost:3000'
 
-  const supabase = await createClient()
-  await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: `${origin}/auth/callback?next=/atur-kata-sandi`,
-  })
+  // Supabase's own mailer delivers only to the project's team members, so the client never got the mail
+  // (kiprat 2026-11-30): the link is made here and sent through the app's Gmail SMTP, like the revisi mail.
+  // ponytail: failures are only logged, since an error message would tell whether the address has an account.
+  try {
+    const { data, error } = await createAdminClient().auth.admin.generateLink({ type: 'recovery', email: email.trim() })
+    if (error) {
+      if (error.code !== 'user_not_found') console.error('Tautan atur ulang kata sandi gagal dibuat:', error.message)
+    } else {
+      const transport = smtpTransport()
+      if (!transport) throw new Error('SMTP belum dikonfigurasi')
+      const link = `${origin}/auth/callback?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=recovery&next=/atur-kata-sandi`
+      const text = `Yth. Pengguna,\n\nKami menerima permintaan atur ulang kata sandi untuk akun ${data.user.email}. Buka tautan berikut untuk membuat kata sandi baru:\n\n${link}\n\nTautan hanya berlaku satu kali dan untuk waktu terbatas. Abaikan email ini bila Anda tidak memintanya.\n\nSalam,\nAkademik F.Psi UP`
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      const [awal, akhir] = text.split(link).map((s) => esc(s).replace(/\n/g, '<br>'))
+      await transport({
+        to: [data.user.email!],
+        subject: 'Atur Ulang Kata Sandi — Sistem Informasi Akademik Psikologi',
+        text,
+        html: `<div style="font-family:Arial,sans-serif;font-size:14px">${awal}<a href="${esc(link)}">Atur ulang kata sandi</a>${akhir}</div>`,
+      })
+    }
+  } catch (err) {
+    console.error('Email atur ulang kata sandi gagal dikirim:', err instanceof Error ? err.message : err)
+  }
 
   // Same confirmation regardless of whether email exists (per PLAN.md §3.1c)
   return {
