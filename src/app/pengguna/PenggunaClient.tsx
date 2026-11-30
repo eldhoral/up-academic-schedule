@@ -8,6 +8,7 @@ import { ROLES, ROLE_LABEL, type Role } from '@/lib/role-types'
 import { PRODI_ACCESS, PRODI_ACCESS_LABEL, type ProdiAccess } from '@/lib/prodi'
 import { createUserAction, deleteUserAction, resetPasswordAction, updateUserProdiAccessAction, updateUserRoleAction, type FormState } from './actions'
 import { useEscape } from '@/components/useEscape'
+import { USERNAME_MAX } from '@/lib/login'
 
 export type Profile = {
   id: string
@@ -306,24 +307,16 @@ function CreateUserModal({ dosenOptions, onClose }: { dosenOptions: SelectOption
               type="text"
               required
               minLength={3}
-              maxLength={30}
-              pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,29}"
+              maxLength={254}
               autoCapitalize="none"
               spellCheck={false}
               autoComplete="off"
               className="w-full bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] px-[0.6rem] py-[0.4rem] text-[0.93rem]"
             />
-            <p className="mt-[0.25rem] text-[0.8rem] text-[var(--tinta-3)]">Dipakai untuk masuk. 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.</p>
+            <p className="mt-[0.25rem] text-[0.8rem] text-[var(--tinta-3)]">Dipakai untuk masuk. Alamat email, atau username 3–{USERNAME_MAX} karakter: huruf, angka, titik, garis bawah, atau tanda hubung.</p>
           </Field>
           <Field label="Kata sandi awal">
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              className="w-full bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] px-[0.6rem] py-[0.4rem] text-[0.93rem]"
-            />
+            <SandiInput />
             <p className="mt-[0.25rem] text-[0.8rem] text-[var(--tinta-3)]">Minimal 8 karakter. Bagikan ke pengguna secara langsung.</p>
           </Field>
           <Field label="Peran">
@@ -505,5 +498,38 @@ function FilterChip({
     >
       {children}
     </button>
+  )
+}
+
+/** The new account's password, with an eye button to show what was typed (kiprat 2026-11-30). */
+function SandiInput() {
+  const [lihat, setLihat] = useState(false)
+  return (
+    <div className="relative">
+      <input
+        name="password"
+        type={lihat ? 'text' : 'password'}
+        required
+        minLength={8}
+        autoComplete="new-password"
+        autoCapitalize="none"
+        spellCheck={false}
+        className="w-full bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] pl-[0.6rem] pr-[2.6rem] py-[0.4rem] text-[0.93rem]"
+      />
+      <button
+        type="button"
+        onClick={() => setLihat((v) => !v)}
+        aria-label={lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+        aria-pressed={lihat}
+        title={lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+        className="absolute right-[0.2rem] top-1/2 -translate-y-1/2 grid place-items-center w-[2.2rem] h-[2.2rem] rounded-[var(--r-kecil)] text-[var(--tinta-3)] hover:text-[var(--tinta)] cursor-pointer bg-transparent border-0"
+      >
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+          <circle cx="12" cy="12" r="3" />
+          {lihat && <path d="M3 3l18 18" />}
+        </svg>
+      </button>
+    </div>
   )
 }

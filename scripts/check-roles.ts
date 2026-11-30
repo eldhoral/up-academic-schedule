@@ -8,7 +8,13 @@ import { cekUsername, emailLogin, namaLogin } from '../src/lib/login'
 {
   assert.deepEqual(cekUsername('  Budi.S_01 '), { username: 'budi.s_01' }, 'trimmed, lowercased')
   assert.deepEqual(cekUsername('0311106301'), { username: '0311106301' }, 'an NIDN is a username')
-  for (const bad of ['', 'ab', 'a'.repeat(31), 'budi s', 'budi@up.ac.id', '-budi', 'budi!']) assert.ok('error' in cekUsername(bad), bad)
+  // kiprat 2026-11-30: longer usernames, and an email as the username
+  assert.deepEqual(cekUsername('magisterpsikologi.univpancasila'), { username: 'magisterpsikologi.univpancasila' }, '31 characters')
+  assert.deepEqual(cekUsername('a'.repeat(64)), { username: 'a'.repeat(64) })
+  assert.deepEqual(cekUsername(' Akademik.Psikologi@Gmail.com '), { username: 'akademik.psikologi@gmail.com' }, 'an email is a username')
+  for (const bad of ['', 'ab', 'a'.repeat(65), 'budi s', '-budi', 'budi!', 'budi@', '@up.ac.id', 'budi@up', 'a b@up.ac.id', 'x@penguji.local']) {
+    assert.ok('error' in cekUsername(bad), bad)
+  }
   assert.ok('error' in cekUsername('eks-d01-011226'), 'eks- is kept for the external day accounts')
   assert.equal(emailLogin('budi'), 'budi@penguji.local')
   assert.equal(emailLogin('a@b.id'), 'a@b.id')
