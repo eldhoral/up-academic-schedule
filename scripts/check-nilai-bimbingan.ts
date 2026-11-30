@@ -264,6 +264,18 @@ async function main() {
   assert.ok(s1Teks.includes('FORM PENILAIAN PEMBIMBINGAN SKRIPSI SARJANA (S1) PSIKOLOGI'), s1Teks.join('|'))
   assert.ok(s1Teks.includes('Dosen Pembimbing II: Dr. B') && s1Teks.includes('Belum dinilai.'))
   assert.ok(s1Teks.includes('78.75') && s1Teks.includes('Sangat Memuaskan'), 'Nilai Akhir and predikat')
+  // kiprat 2026-11-30: the predikat spans NILAI and HURUF, centred, so "Sangat Memuaskan" fits in its box.
+  {
+    const wb = new ExcelJS.Workbook()
+    await wb.xlsx.load((await buildHasilBimbinganXlsx(doc)).buffer)
+    const ws = wb.worksheets[0]
+    let pred: ExcelJS.Row | undefined
+    ws.eachRow((r) => { if (r.getCell(1).value === 'Predikat') pred = r })
+    assert.ok(pred, 'Predikat row')
+    assert.equal(pred!.getCell(4).value, 'Sangat Memuaskan')
+    assert.equal(pred!.getCell(5).isMerged && pred!.getCell(5).master.address, pred!.getCell(4).address, 'NILAI and HURUF merged')
+    assert.equal(pred!.getCell(4).alignment?.horizontal, 'center')
+  }
   const s2Teks = await sel2({ ...doc, prodi: 's2' })
   assert.ok(s2Teks.includes('FORM PENILAIAN PEMBIMBINGAN TESIS MAGISTER (S2) PSIKOLOGI'), s2Teks.join('|'))
   assert.equal(namaHasilBimbingan(doc), 'Nilai Bimbingan 2021110099 Budi')

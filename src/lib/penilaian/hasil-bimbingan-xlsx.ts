@@ -113,8 +113,10 @@ export async function buildHasilBimbinganXlsx(d: HasilBimbingan): Promise<Uint8A
     const ipk = [ws.addRow(['IPK Awal', '', '', '', d.ipkAwal ?? h.ipkSebelum]), ws.addRow(['IPK Akhir', '', '', '', h.ipkSetelah])]
     tebal(ipk[1])
     for (const r of ipk) r.getCell(5).numFmt = '0.00'
-    if (h.predikat) ipk.push(ws.addRow(['Predikat', '', '', '', h.predikat]))
-    tabel(ipk)
+    const predikat = h.predikat ? ws.addRow(['Predikat', '', '', h.predikat]) : null
+    tabel(predikat ? [...ipk, predikat] : ipk)
+    // Spans NILAI and HURUF (kiprat 2026-11-30): "Sangat Memuaskan" ran out of the 12-wide HURUF box.
+    if (predikat) ws.mergeCells(predikat.number, 4, predikat.number, 5)
   } else {
     ws.addRow([`${h.alasan}.`])
   }
