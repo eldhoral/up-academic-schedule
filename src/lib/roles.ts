@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isPenguji, type Role } from '@/lib/role-types'
 import type { ProdiAccess } from '@/lib/prodi'
 import { eksternalAktif } from '@/lib/penilaian/akses'
-import { namaLogin } from '@/lib/login'
+import { namaTampil } from '@/lib/login'
 
 export { ROLES, ROLE_LABEL, canWrite, canManage, isDosen, isPenguji, type Role } from '@/lib/role-types'
 
@@ -25,7 +25,7 @@ export async function loadCurrentUser(supabase: SupabaseClient): Promise<{ id: s
   const penguji = isPenguji(role)
   const prodiAccess: ProdiAccess = role === 'SUPERADMIN' ? 'all' : penguji ? 's1' : ((profile.prodi_access as ProdiAccess) ?? 's1')
   const kodeDosen = penguji ? ((profile.kode_dosen as string | null) ?? null) : null
-  return { id: claims.sub, email: namaLogin((claims.email as string | undefined) ?? ''), role, prodiAccess, kodeDosen, berlakuSampai }
+  return { id: claims.sub, email: namaTampil((claims.email as string | undefined) ?? '', claims.app_metadata as Record<string, unknown> | undefined), role, prodiAccess, kodeDosen, berlakuSampai }
 }
 
 /** Once per request: the layout, the header and the page share one lookup. */

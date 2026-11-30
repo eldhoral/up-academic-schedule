@@ -96,6 +96,7 @@ export async function createUserAction(_prev: FormState, formData: FormData): Pr
     email: emailLogin(login.username),
     password,
     email_confirm: true,
+    app_metadata: { username: login.tampil },
   })
   if (error) return { error: error.code === 'email_exists' ? `Username ${login.username} sudah dipakai.` : humanDbError(error) }
 

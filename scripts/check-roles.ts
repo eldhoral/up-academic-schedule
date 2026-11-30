@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import { loadCurrentUser, canWrite, canManage, isDosen, isPenguji, ROLES, ROLE_LABEL } from '../src/lib/roles'
 import { generatePassword } from '../src/lib/password'
 import { usernameDosen } from '../src/lib/akun-dosen'
-import { cekUsername, emailLogin, namaLogin } from '../src/lib/login'
+import { cekUsername, emailLogin, namaLogin, namaTampil } from '../src/lib/login'
 
 // ---- username logins: a bare username maps to <username>@penguji.local; shown without the domain
 {
-  assert.deepEqual(cekUsername('  Budi.S_01 '), { username: 'budi.s_01' }, 'trimmed, lowercased')
-  assert.deepEqual(cekUsername('0311106301'), { username: '0311106301' }, 'an NIDN is a username')
+  assert.deepEqual(cekUsername('  Budi.S_01 '), { username: 'budi.s_01', tampil: 'Budi.S_01' }, 'trimmed, lowercased; shown as typed')
+  assert.deepEqual(cekUsername('0311106301'), { username: '0311106301', tampil: '0311106301' }, 'an NIDN is a username')
   // kiprat 2026-11-30: longer usernames, and an email as the username
-  assert.deepEqual(cekUsername('magisterpsikologi.univpancasila'), { username: 'magisterpsikologi.univpancasila' }, '31 characters')
-  assert.deepEqual(cekUsername('a'.repeat(64)), { username: 'a'.repeat(64) })
-  assert.deepEqual(cekUsername(' Akademik.Psikologi@Gmail.com '), { username: 'akademik.psikologi@gmail.com' }, 'an email is a username')
+  assert.deepEqual(cekUsername('magisterpsikologi.univpancasila'), { username: 'magisterpsikologi.univpancasila', tampil: 'magisterpsikologi.univpancasila' }, '31 characters')
+  assert.deepEqual(cekUsername('a'.repeat(64)), { username: 'a'.repeat(64), tampil: 'a'.repeat(64) })
+  assert.deepEqual(cekUsername(' Akademik.Psikologi@Gmail.com '), { username: 'akademik.psikologi@gmail.com', tampil: 'Akademik.Psikologi@Gmail.com' }, 'an email is a username')
   for (const bad of ['', 'ab', 'a'.repeat(65), 'budi s', '-budi', 'budi!', 'budi@', '@up.ac.id', 'budi@up', 'a b@up.ac.id', 'x@penguji.local']) {
     assert.ok('error' in cekUsername(bad), bad)
   }
@@ -21,6 +21,10 @@ import { cekUsername, emailLogin, namaLogin } from '../src/lib/login'
   assert.equal(namaLogin('budi@penguji.local'), 'budi')
   assert.equal(namaLogin('a@b.id'), 'a@b.id', 'a real email stays as is')
   assert.equal(namaLogin(''), '')
+  // kiprat 2026-11-30: the username shows as typed
+  assert.equal(namaTampil('akademiks2@penguji.local', { username: 'AKADEMIKS2' }), 'AKADEMIKS2')
+  assert.equal(namaTampil('budi@penguji.local', {}), 'budi', 'older accounts: from the email')
+  assert.equal(namaTampil('budi@penguji.local', null), 'budi')
 }
 
 // ---- dev account script: username = NIDN, else a placeholder from the kode; unique, lowercase
