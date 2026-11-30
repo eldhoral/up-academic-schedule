@@ -73,10 +73,10 @@ function MasukForm() {
           Universitas Pancasila &middot; Jakarta
         </p>
         <h1 className="m-0 text-[1.6rem] font-semibold tracking-[-0.015em]">
-          Penjadwalan Perkuliahan
+          Sistem Informasi Akademik Psikologi
         </h1>
         <p className="mt-[0.27rem] text-[0.93rem] text-[var(--tinta-3)]">
-          Fakultas Psikologi &middot; Program Sarjana &amp; Magister
+          Fakultas Psikologi &middot; Program Sarjana, Magister &amp; Profesi
         </p>
       </div>
 

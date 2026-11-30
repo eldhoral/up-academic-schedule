@@ -18,8 +18,8 @@ const ibmPlexMono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Penjadwalan Perkuliahan — Universitas Pancasila',
-  description: 'Sistem Penjadwalan Perkuliahan Psikologi Universitas Pancasila',
+  title: 'SISTEM INFORMASI AKADEMIK PSIKOLOGI',
+  description: 'Sistem Informasi Akademik Fakultas Psikologi Universitas Pancasila',
 }
 
 export default function RootLayout({
