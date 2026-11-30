@@ -6,7 +6,7 @@ import { Select } from '@/components/Select'
 import { buatPasswordBaruAction, perpanjangAction } from './actions'
 import { useEscape } from '@/components/useEscape'
 import { lecturerDisplayName } from '@/lib/import/tables'
-import { LecturerFormModal, type Lecturer } from '@/app/dosen/DosenClient'
+import { JadwalLinkButtons, LecturerFormModal, type Lecturer } from '@/app/dosen/DosenClient'
 
 export type Akun = {
   userId: string
@@ -53,6 +53,7 @@ export function AkunClient({ akun, dosen, bisaPerpanjang }: { akun: Akun[]; dose
 /** The dosen eksternal records (kode, name, email), kept here instead of Data Dosen (kiprat 2026-11-27). */
 function DosenEksternal({ dosen, bisaUbah }: { dosen: Lecturer[]; bisaUbah: boolean }) {
   const [editing, setEditing] = useState<Lecturer | 'new' | null>(null)
+  const [linkMessage, setLinkMessage] = useState<{ ok: boolean; text: string } | null>(null)
   return (
     <section>
       <div className="flex items-center justify-between gap-[1rem] flex-wrap mb-[0.6rem]">
@@ -66,6 +67,18 @@ function DosenEksternal({ dosen, bisaUbah }: { dosen: Lecturer[]; bisaUbah: bool
           </button>
         )}
       </div>
+      {linkMessage && (
+        <div
+          role="status"
+          className={`mb-[0.6rem] px-[0.8rem] py-[0.5rem] rounded-[var(--r-kecil)] border text-[0.87rem] break-all ${
+            linkMessage.ok
+              ? 'bg-[var(--hijau-lembut)] border-[var(--garis)] text-[var(--hijau)]'
+              : 'bg-[var(--merah-lembut)] border-[var(--merah-garis)] text-[var(--merah)]'
+          }`}
+        >
+          {linkMessage.text}
+        </div>
+      )}
       <div className="overflow-x-auto border border-[var(--garis)] rounded-[var(--r-kecil)] bg-[var(--lembar)]">
         <table className="w-full text-[0.87rem] border-collapse">
           <thead className="bg-[var(--cekung)]">
@@ -73,7 +86,7 @@ function DosenEksternal({ dosen, bisaUbah }: { dosen: Lecturer[]; bisaUbah: bool
               <th className="text-left px-[0.6rem] py-[0.4rem] font-medium text-[var(--tinta-3)]">Kode</th>
               <th className="text-left px-[0.6rem] py-[0.4rem] font-medium text-[var(--tinta-3)]">Nama tercetak</th>
               <th className="text-left px-[0.6rem] py-[0.4rem] font-medium text-[var(--tinta-3)]">Email</th>
-              {bisaUbah && <th className="px-[0.6rem] py-[0.4rem]"><span className="sr-only">Aksi</span></th>}
+              <th className="px-[0.6rem] py-[0.4rem]"><span className="sr-only">Aksi</span></th>
             </tr>
           </thead>
           <tbody>
@@ -82,18 +95,20 @@ function DosenEksternal({ dosen, bisaUbah }: { dosen: Lecturer[]; bisaUbah: bool
                 <td className="px-[0.6rem] py-[0.4rem] mono">{l.kode_dosen}</td>
                 <td className="px-[0.6rem] py-[0.4rem]">{lecturerDisplayName(l)}</td>
                 <td className="px-[0.6rem] py-[0.4rem] text-[var(--tinta-2)]">{l.email || '—'}</td>
-                {bisaUbah && (
-                  <td className="px-[0.6rem] py-[0.4rem] text-right">
-                    <button type="button" onClick={() => setEditing(l)} className="text-[var(--biru)] hover:underline cursor-pointer bg-transparent border-0 p-0 text-[0.87rem]">
+                <td className="px-[0.6rem] py-[0.4rem] text-right whitespace-nowrap">
+                  {/* The dashboard link the examiner opens without signing in (kiprat 2026-11-30). */}
+                  <JadwalLinkButtons kodeDosen={l.kode_dosen} hasLink={!!l.jadwal_token} onMessage={setLinkMessage} />
+                  {bisaUbah && (
+                    <button type="button" onClick={() => setEditing(l)} className="ml-[0.8rem] text-[var(--biru)] hover:underline cursor-pointer bg-transparent border-0 p-0 text-[0.87rem]">
                       Ubah
                     </button>
-                  </td>
-                )}
+                  )}
+                </td>
               </tr>
             ))}
             {dosen.length === 0 && (
               <tr>
-                <td colSpan={bisaUbah ? 4 : 3} className="text-center py-[1.2rem] text-[var(--tinta-3)]">Belum ada dosen eksternal.</td>
+                <td colSpan={4} className="text-center py-[1.2rem] text-[var(--tinta-3)]">Belum ada dosen eksternal.</td>
               </tr>
             )}
           </tbody>

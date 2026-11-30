@@ -125,7 +125,8 @@ export function DosenClient({ lecturers, canEdit }: { lecturers: Lecturer[]; can
   )
 }
 
-function JadwalLinkButtons({ kodeDosen, hasLink, onMessage }: { kodeDosen: string; hasLink: boolean; onMessage: (m: { ok: boolean; text: string }) => void }) {
+/** Copy the dosen's Jadwal Dosen link (made on first use), or replace it. Also on Akun Penguji Eksternal for the external dosen. */
+export function JadwalLinkButtons({ kodeDosen, hasLink, onMessage }: { kodeDosen: string; hasLink: boolean; onMessage: (m: { ok: boolean; text: string }) => void }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [confirmReset, setConfirmReset] = useState(false)

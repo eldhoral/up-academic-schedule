@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { AppShell } from '@/components/AppShell'
 import { prodiParam } from '@/lib/prodi-server'
-import { canAccessProdi } from '@/lib/prodi'
+import { canAccessProdi, PRODI } from '@/lib/prodi'
 import { canManage, canWrite, getCurrentUser } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
 import { humanDbError } from '@/lib/db-error'
@@ -23,7 +23,7 @@ export default async function AkunEksternalPage(props: PageProps<'/[prodi]/sidan
       .select('user_id, kode_dosen, tanggal, username, lecturers(nama)')
       .order('tanggal', { ascending: false })
       .order('username'),
-    supabase.from('lecturers').select('kode_dosen, nidn, nama, gelar_depan, gelar_belakang, email, eksternal').eq('eksternal', true).order('nama'),
+    supabase.from('lecturers').select('kode_dosen, nidn, nama, gelar_depan, gelar_belakang, email, eksternal, jadwal_token').eq('eksternal', true).order('nama'),
   ])
   if (error || dErr) throw new Error(humanDbError((error ?? dErr)!))
   const rows = akunRows ?? []
@@ -33,7 +33,7 @@ export default async function AkunEksternalPage(props: PageProps<'/[prodi]/sidan
     supabase
       .from('defenses')
       .select('npm, nama_mahasiswa, tanggal, jam_mulai, penguji_eksternal_kode')
-      .in('prodi', ['s1', 's2'])
+      .in('prodi', PRODI)
       .eq('jenis', 'sidang')
       .in('penguji_eksternal_kode', [...new Set(rows.map((r) => r.kode_dosen))])
       .in('tanggal', [...new Set(rows.map((r) => r.tanggal))])
