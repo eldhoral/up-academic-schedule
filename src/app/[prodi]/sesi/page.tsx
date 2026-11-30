@@ -24,7 +24,7 @@ export default async function SesiPage(props: PageProps<'/[prodi]/sesi'>) {
           jedaMenit={settingInt(settings, 'jeda_menit', 10)}
           hariAktif={hariAktif(settings.hari_aktif)}
           // S2 starts at 18:00; five slots would run past midnight
-          defaultPattern={prodi === 's2' ? '2,3' : '2,2,3,2,2'}
+          defaultPattern={prodi === 's1' ? '2,2,3,2,2' : '2,3'}
           canEdit={canManage(await getCurrentRole())}
         />
       </main>

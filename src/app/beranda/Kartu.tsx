@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ACTION_LABEL, summarize, tableLabel, type AuditRow } from '@/lib/audit-log'
 import { namaLogin } from '@/lib/login'
-import type { Prodi } from '@/lib/prodi'
+import { PRODI_CONFIG, type Prodi } from '@/lib/prodi'
 import type { SidangDatang } from '../beranda-data'
 import type { ScheduleStatus } from '../hub-status'
 import { jenisLabel } from '../[prodi]/sidang/defense-types'
@@ -79,6 +79,7 @@ const HARI_PENDEK = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 const TAG: Record<Prodi, string> = {
   s1: 'text-[var(--hijau)] bg-[var(--hijau-lembut)]',
   s2: 'text-[var(--aksen)] bg-[var(--aksen-lembut)]',
+  pr: 'text-[var(--brand-kuning-teks)] bg-[var(--brand-kuning-lembut)]',
 }
 
 export function DaftarSidang({ data, prodiList }: { data: SidangDatang[]; prodiList: Prodi[] }) {
@@ -97,7 +98,7 @@ export function DaftarSidang({ data, prodiList }: { data: SidangDatang[]; prodiL
             <div className="min-w-0">
               <div className="text-[0.933rem] font-semibold">
                 {jenisLabel(s.prodi, s.jenis)} · {s.nama}
-                {duaProdi && <span className={`ml-[0.267rem] rounded-[4px] px-[0.333rem] py-px text-[0.733rem] font-medium ${TAG[s.prodi]}`}>{s.prodi.toUpperCase()}</span>}
+                {duaProdi && <span className={`ml-[0.267rem] rounded-[4px] px-[0.333rem] py-px text-[0.733rem] font-medium ${TAG[s.prodi]}`}>{PRODI_CONFIG[s.prodi].short}</span>}
               </div>
               <div className="text-[0.867rem] text-[var(--tinta-3)]">
                 {s.jam} · {s.tempat}

@@ -8,6 +8,7 @@ import {
   validateAspek, validateKetentuan, validatePeriode, validatePertanyaan, validatePilihanYudisium, validatePredikat, validateSks, validateTabelNilai, validateTanggal,
   type Aspek, type BarisNilai, type BarisPredikat, type Pertanyaan, type Yudisium,
 } from '@/lib/penilaian/aturan'
+import { parseProdi } from '@/lib/prodi'
 
 export type Kunci =
   | 'aspek_bimbingan' | 'aspek_sidang' | 'pilihan_yudisium' | 'tabel_nilai' | 'predikat' | 'sks_skripsi' | 'tanggal_mulai_penilaian'
@@ -81,7 +82,7 @@ const KUNCI: readonly string[] = [
 export async function saveAturanAction(prodi: string, kunci: Kunci, value: unknown): Promise<Hasil> {
   const denied = await managerOnly()
   if (denied) return denied
-  if (prodi !== 's1' && prodi !== 's2') return { error: 'Prodi tidak dikenali.' }
+  if (!parseProdi(prodi)) return { error: 'Prodi tidak dikenali.' }
   if (!KUNCI.includes(kunci)) return { error: 'Aturan tidak dikenali.' }
 
   const cek = periksa(kunci, value)

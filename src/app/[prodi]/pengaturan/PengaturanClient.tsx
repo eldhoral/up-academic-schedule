@@ -5,7 +5,7 @@ import { Select } from '@/components/Select'
 import { HARI_DB as HARI } from '@/lib/hari'
 import { createClient } from '@/lib/supabase/client'
 import { humanDbError } from '@/lib/db-error'
-import { PRODI_CONFIG } from '@/lib/prodi'
+import { PRODI_CONFIG, type ProdiAccess } from '@/lib/prodi'
 import { useProdi } from '@/lib/use-prodi'
 import { renderRevisi } from '@/lib/penilaian/email-revisi'
 import { saveSettingsAction, type FormState } from './actions'
@@ -18,7 +18,7 @@ export type SettingRow = {
   key: string
   value: string
   type: 'int' | 'time' | 'text' | 'bool' | 'image'
-  prodi: 's1' | 's2' | 'all'
+  prodi: ProdiAccess
   group: string
   label: string
   help: string
@@ -248,7 +248,7 @@ function SettingField({ row, canEdit }: { row: SettingRow; canEdit: boolean }) {
         {row.help && <p className="mt-[0.15rem] text-[0.8rem] text-[var(--tinta-3)] leading-[1.4]">{row.help}</p>}
         {shared && (
           <span className="block text-[0.8rem] text-[var(--tinta-3)]">
-            Berlaku untuk S1 dan S2
+            Berlaku untuk semua prodi
           </span>
         )}
       </div>

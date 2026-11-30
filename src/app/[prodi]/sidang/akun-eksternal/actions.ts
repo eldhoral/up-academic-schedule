@@ -7,6 +7,7 @@ import { writableProdi } from '@/lib/prodi-server'
 import { humanDbError } from '@/lib/db-error'
 import { passwordAcak } from '@/lib/penilaian/akun-eksternal'
 import { addDays } from '@/lib/week'
+import { PRODI } from '@/lib/prodi'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -18,10 +19,10 @@ async function akunEksternal(admin: Admin, userId: string): Promise<{ berlaku_sa
   return profil?.berlaku_sampai ? { berlaku_sampai: profil.berlaku_sampai as string } : null
 }
 
-/** Super Admin and Penjadwal with S1 or S2 access (an account serves both prodi's sidang). The new password is returned once and never stored. */
+/** Super Admin and Penjadwal with access to any prodi (an account serves every prodi's sidang). The new password is returned once and never stored. */
 export async function buatPasswordBaruAction(userId: string): Promise<{ error: string } | { password: string }> {
-  const s1 = await writableProdi('s1')
-  const gate = 'error' in s1 ? await writableProdi('s2') : s1
+  let gate = await writableProdi(PRODI[0])
+  for (const p of PRODI.slice(1)) if ('error' in gate) gate = await writableProdi(p)
   if ('error' in gate) return gate
   const me = (await getCurrentUser())!
 

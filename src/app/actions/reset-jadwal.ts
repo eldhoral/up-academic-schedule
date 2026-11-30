@@ -33,16 +33,21 @@ export async function countJadwalAction(yearId: string): Promise<{ counts: Reset
   )
   const failed = results.find((r) => r.error)
   if (failed?.error) return { error: humanDbError(failed.error) }
-  // Grades exist for S1 only (nilai_bimbingan: prasidang, nilai_sidang: sidang), so s2 is always 0.
+  // Every prodi grades online (S2 since 2026-11-27, Profesi since 2026-11-30): count graded defenses per prodi.
   const [bimbingan, sidang] = await Promise.all(
-    (['nilai_bimbingan', 'nilai_sidang'] as const).map((t) => supabase.from(t).select('defense_id, defenses!inner(academic_year_id)').eq('defenses.academic_year_id', yearId)),
+    (['nilai_bimbingan', 'nilai_sidang'] as const).map((t) => supabase.from(t).select('defense_id, defenses!inner(academic_year_id, prodi)').eq('defenses.academic_year_id', yearId)),
   )
   if (bimbingan.error || sidang.error) return { error: humanDbError(bimbingan.error ?? sidang.error) }
   const nilai = [...(bimbingan.data ?? []), ...(sidang.data ?? [])]
 
-  const counts = Object.fromEntries(KINDS.map((k) => [k, { s1: 0, s2: 0 }])) as ResetCounts
+  const counts = Object.fromEntries(KINDS.map((k) => [k, Object.fromEntries(PRODI.map((p) => [p, 0]))])) as ResetCounts
   cells.forEach(({ kind, prodi }, i) => (counts[kind][prodi] = results[i].count ?? 0))
-  return { counts, graded: { s1: new Set(nilai.map((n) => n.defense_id)).size, s2: 0 } }
+  // A many-to-one embed: one defense object (typed loosely without generated DB types).
+  const prodiOf = (n: { defenses: unknown }) => (n.defenses as { prodi: Prodi }).prodi
+  const graded = Object.fromEntries(
+    PRODI.map((p) => [p, new Set(nilai.filter((n) => prodiOf(n) === p).map((n) => n.defense_id)).size]),
+  ) as Record<Prodi, number>
+  return { counts, graded }
 }
 
 /** Deletes the picked jadwal × prodi of one academic year, all in one transaction (reset_jadwal). */

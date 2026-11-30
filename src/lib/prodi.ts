@@ -1,9 +1,10 @@
-// The one place S1 and S2 differ. Pure: safe to import from client and server code.
+// The one place the prodi differ. Pure: safe to import from client and server code.
+// Profesi Psikologi ('pr', kiprat 2026-11-30) is a copy of S2 with its own name, data and settings.
 
-export const PRODI = ['s1', 's2'] as const
+export const PRODI = ['s1', 's2', 'pr'] as const
 export type Prodi = (typeof PRODI)[number]
 
-export const PRODI_ACCESS = ['s1', 's2', 'all'] as const
+export const PRODI_ACCESS = ['s1', 's2', 'pr', 'all'] as const
 export type ProdiAccess = (typeof PRODI_ACCESS)[number]
 
 export type JenisKelas = 'reguler' | 'regsus'
@@ -32,9 +33,16 @@ export const PRODI_CONFIG: Record<
     jenisKelas: ['reguler'],
     defense: { section: 'Seminar Proposal & Tesis', prasidang: 'Seminar Proposal', sidang: 'Sidang Tesis', judul: 'Judul tesis' },
   },
+  pr: {
+    label: 'Profesi Psikologi',
+    short: 'Profesi',
+    semesters: 4,
+    jenisKelas: ['reguler'],
+    defense: { section: 'Seminar Proposal & Tesis', prasidang: 'Seminar Proposal', sidang: 'Sidang Tesis', judul: 'Judul tesis' },
+  },
 }
 
-export const PRODI_ACCESS_LABEL: Record<ProdiAccess, string> = { s1: 'S1', s2: 'S2', all: 'Semua' }
+export const PRODI_ACCESS_LABEL: Record<ProdiAccess, string> = { s1: 'S1', s2: 'S2', pr: 'Profesi', all: 'Semua' }
 
 export function parseProdi(v: unknown): Prodi | null {
   return (PRODI as readonly unknown[]).includes(v) ? (v as Prodi) : null
@@ -65,10 +73,13 @@ const ISTILAH_S2: [RegExp, string][] = [
   [/SARJANA \(S1\)/g, 'MAGISTER (S2)'], [/Sarjana \(S1\)/g, 'Magister (S2)'],
 ]
 
+/** S2 and Profesi grade a tesis after a seminar proposal; S1 a skripsi after a prasidang. */
+export const pakaiIstilahS2 = (prodi: string): boolean => prodi === 's2' || prodi === 'pr'
+
 /**
  * A grading text in the prodi's words: written once in S1's terms (skripsi, prasidang, Sarjana (S1)) and turned
- * into S2's (tesis, seminar proposal, Magister (S2)) for S2. For display text only, never for stored values.
+ * into S2's (tesis, seminar proposal, Magister (S2)) for S2 and Profesi. For display text only, never for stored values.
  */
 export function istilah(prodi: string, teks: string): string {
-  return prodi === 's2' ? ISTILAH_S2.reduce((t, [re, ganti]) => t.replace(re, ganti), teks) : teks
+  return pakaiIstilahS2(prodi) ? ISTILAH_S2.reduce((t, [re, ganti]) => t.replace(re, ganti), teks) : teks
 }

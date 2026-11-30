@@ -11,8 +11,8 @@ import {
 } from '@/lib/penilaian/akses'
 import { batasBeritaAcara, beritaAcaraPath, PERAN_PRASIDANG_LABEL, type PeranPrasidang } from '@/lib/penilaian/prasidang'
 import { identitasPenguji, SIDANG_COLS, type DefensePenilaian, type DefenseSidang } from '@/lib/penilaian/data'
-import { loadAturan } from '@/lib/penilaian/aturan'
-import { PRODI_CONFIG } from '@/lib/prodi'
+import { loadAturanSemua } from '@/lib/penilaian/aturan'
+import { PRODI, PRODI_CONFIG, type Prodi } from '@/lib/prodi'
 
 const STATUS_CLS: Record<string, string> = {
   'Belum dibuka': 'bg-[var(--cekung)] text-[var(--tinta-3)] border-[var(--garis-kuat)]',
@@ -46,9 +46,9 @@ export default async function PenilaianSayaPage() {
   // Admin client after the role check: RLS hides defenses from an examiner. One query per column, not an or() filter, so the kode is never parsed as filter syntax.
   const db = createAdminClient()
   const supabase = await createClient()
-  const pras = () => db.from('defenses').select('id, prodi, jenis, tanggal, npm, nama_mahasiswa, judul_skripsi, pembimbing_kode, penguji_kode').in('prodi', ['s1', 's2']).eq('jenis', 'prasidang')
+  const pras = () => db.from('defenses').select('id, prodi, jenis, tanggal, npm, nama_mahasiswa, judul_skripsi, pembimbing_kode, penguji_kode').in('prodi', PRODI).eq('jenis', 'prasidang')
   const sid = () => {
-    const q = db.from('defenses').select(SIDANG_COLS).in('prodi', ['s1', 's2']).eq('jenis', 'sidang')
+    const q = db.from('defenses').select(SIDANG_COLS).in('prodi', PRODI).eq('jenis', 'sidang')
     return akunTanggal ? q.eq('tanggal', akunTanggal) : q
   }
   const kosong = { data: [], error: null }
@@ -151,7 +151,7 @@ async function barisBimbingan(kode: string, today: string): Promise<Baris[]> {
     db.from('students').select('npm, prodi, pembimbing_1_kode, pembimbing_2_kode').eq('pembimbing_1_kode', kode),
     db.from('students').select('npm, prodi, pembimbing_1_kode, pembimbing_2_kode').eq('pembimbing_2_kode', kode),
     // Each prodi has its own batas hari (S2 since kiprat 2026-11-27).
-    Promise.all([loadAturan(db, 's1'), loadAturan(db, 's2')]).then(([s1, s2]) => ({ s1, s2 })),
+    loadAturanSemua(db),
   ])
   const err = m1.error ?? m2.error
   if (err) throw new Error(`Gagal memuat daftar penilaian: ${err.message}`)
@@ -159,7 +159,7 @@ async function barisBimbingan(kode: string, today: string): Promise<Baris[]> {
   if (mhs.size === 0) return []
 
   const { data: sid, error: sErr } = await db.from('defenses').select('id, prodi, jenis, tanggal, npm, nama_mahasiswa, judul_skripsi')
-    .in('prodi', ['s1', 's2']).eq('jenis', 'sidang').in('npm', [...mhs.keys()])
+    .in('prodi', PRODI).eq('jenis', 'sidang').in('npm', [...mhs.keys()])
   if (sErr) throw new Error(`Gagal memuat daftar penilaian: ${sErr.message}`)
   const ids = (sid ?? []).map((d) => d.id as string)
   if (ids.length === 0) return []
@@ -176,7 +176,7 @@ async function barisBimbingan(kode: string, today: string): Promise<Baris[]> {
     const m = mhs.get(d.npm as string)!
     const ref = { ...d, pembimbing_1_kode: m.pembimbing_1_kode, pembimbing_2_kode: m.pembimbing_2_kode }
     const submitted = new Set((nb.data ?? []).filter((n) => n.defense_id === d.id).map((n) => n.peran as Peran))
-    const akses = aksesBimbingan(ref, kode, { submitted, kunci: kunci.get(d.id) ?? null, today, periode: aturan[d.prodi as 's1' | 's2'].periodeBimbingan })
+    const akses = aksesBimbingan(ref, kode, { submitted, kunci: kunci.get(d.id) ?? null, today, periode: aturan[d.prodi as Prodi].periodeBimbingan })
     if (akses.kind === 'tidak-ada') return []
     const status = akses.kind === 'isi' ? STATUS_BIMBINGAN.isi(akses.batas)
       : akses.kind === 'belum-dibuka' ? `Belum dibuka (mulai ${tanggalPanjang(akses.mulai, false)})`

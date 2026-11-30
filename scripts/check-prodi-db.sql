@@ -1943,3 +1943,57 @@ do $$ begin
     assert (select aturan ->> 'sksSkripsi' from hasil_sidang where defense_id = (select id from s2t)) = '8', 'the lock froze S2''s own rules';
     assert exists (select 1 from nilai_bimbingan where defense_id = (select id from s2t)), 'an S2 sidang tesis takes a Nilai Bimbingan';
 end $$;
+
+-- Profesi Psikologi (kiprat 2026-11-30): a copy of S2, graded the same way under its own rules.
+do $$ begin
+    assert (select value from settings where key = 'nama_prodi' and prodi = 'pr') = 'Profesi Psikologi', 'Profesi nama_prodi';
+    assert not exists (select key from settings where prodi = 's2' and key <> 'nama_prodi'
+                       except select key from settings where prodi = 'pr'), 'every S2 setting has a Profesi copy';
+    assert not exists (select kunci from aturan_penilaian where prodi = 's2' except select kunci from aturan_penilaian where prodi = 'pr'),
+        'every S2 rule has a Profesi copy';
+    assert (select value from settings where prodi = 'pr' and key = 'email_revisi_subjek') like '%Tesis%', 'Profesi emails are S2''s';
+    begin
+        insert into courses (kode_mk, nama_mk, sks, smt, jenis_mk, prodi) values ('PRTEST05', 'X', 2, 5, 'A', 'pr');
+        raise exception 'FAIL: a Profesi course in semester 5';
+    exception when check_violation then null;
+    end;
+    begin
+        insert into courses (kode_mk, nama_mk, sks, smt, jenis_mk, prodi) values ('XXTEST01', 'X', 2, 1, 'A', 'xx');
+        raise exception 'FAIL: an unknown prodi';
+    exception when check_violation then null;
+    end;
+end $$;
+update profiles set prodi_access = 'pr' where id = :'s2';
+update profiles set prodi_access = 's2' where id = :'s2';
+insert into courses (kode_mk, nama_mk, sks, smt, jenis_mk, prodi) values ('PRTEST01', 'Asesmen', 3, 1, 'A', 'pr');
+do $$ declare ay text := (select id from academic_years order by id limit 1); begin
+    begin
+        insert into schedules (academic_year_id, jenis_kelas, semester_ke, kode_mk, kelas, hari, jam_mulai, jam_selesai, prodi)
+        values (ay, 'regsus', 1, 'PRTEST01', 'A', 'SENIN', '08:00', '10:00', 'pr');
+        raise exception 'FAIL: a Profesi regsus schedule';
+    exception when check_violation then null;
+    end;
+end $$;
+update aturan_penilaian set nilai = '9'::jsonb where prodi = 'pr' and kunci = 'sks_skripsi';
+insert into students (npm, nama, prodi, pembimbing_1_kode, tanpa_pembimbing_2) values ('88400', 'Profesi', 'pr', 'DSN03', true);
+insert into defenses (academic_year_id, jenis, tanggal, jam_mulai, jam_selesai, npm, nama_mahasiswa, penguji_kode, penguji_eksternal_kode, pembimbing_kode, prodi)
+values ('R0002', 'sidang', (now() at time zone 'Asia/Jakarta')::date - 1, '13:00', '15:00', '88400', 'Profesi',
+        (select kode_dosen from profiles where id = :'dosen'), 'EXTB', 'DSN03', 'pr');
+create temp table prt as select id from defenses where npm = '88400';
+grant select on prt to authenticated;
+select set_config('request.jwt.claim.sub', :'dosen', false);
+set role authenticated;
+do $$ begin
+    assert my_peran_sidang((select id from prt)) = 'ketua', 'the Ketua holds its peran on a Profesi sidang';
+end $$;
+reset role;
+insert into nilai_sidang (defense_id, kode_dosen, peran, aspek, nilai, sumber)
+select (select id from prt), kode, peran, '[{"label": "A", "bobot": 100, "skor": 80}]', 80, 'manual'
+from (values ((select kode_dosen from profiles where id = :'dosen'), 'ketua'), ('EXTB', 'anggota_1'), ('DSN03', 'anggota_2')) v(kode, peran);
+insert into hasil_sidang (defense_id, yudisium_lulus, yudisium_label) values ((select id from prt), true, 'Lulus Tanpa Revisi');
+insert into nilai_bimbingan (defense_id, kode_dosen, peran, aspek, nilai, sumber)
+values ((select id from prt), 'DSN03', 'pembimbing_1', '[{"label": "A", "bobot": 100, "skor": 85}]', 85, 'manual');
+do $$ begin
+    assert (select aturan ->> 'sksSkripsi' from hasil_sidang where defense_id = (select id from prt)) = '9', 'the lock froze Profesi''s own rules';
+    assert exists (select 1 from nilai_bimbingan where defense_id = (select id from prt)), 'a Profesi sidang takes a Nilai Bimbingan';
+end $$;

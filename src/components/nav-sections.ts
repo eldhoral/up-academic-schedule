@@ -1,4 +1,4 @@
-import { PRODI_CONFIG, type Prodi } from '@/lib/prodi'
+import { PRODI_CONFIG, type Prodi, pakaiIstilahS2 } from '@/lib/prodi'
 import { BAGIAN_PENGATURAN, pengaturanHref } from '@/lib/pengaturan-bagian'
 
 export type Tab = { href: string; label: string }
@@ -64,10 +64,10 @@ export function sectionOf(active: string, prodi: Prodi | undefined, canManage: b
     if (active.startsWith('/sidang')) {
       const tabs = SIDANG.map((t) => (t.href === '/sidang' ? { ...t, label: `Jadwal ${c.defense.sidang}` } : t))
       const section = own(`Jadwal ${c.defense.section}`, tabs)
-      // Both prodi grade online (S2 since kiprat 2026-11-27): Hasil Seminar Proposal and Nilai Tesis on S2.
+      // Every prodi grades online (S2 since kiprat 2026-11-27): Hasil Seminar Proposal and Nilai Tesis on S2 and Profesi.
       const nilai = [
-        prodi === 's2' ? { ...HASIL_PRASIDANG, label: 'Hasil Seminar Proposal' } : HASIL_PRASIDANG,
-        prodi === 's2' ? { ...NILAI_SIDANG, label: 'Nilai Tesis' } : NILAI_SIDANG,
+        pakaiIstilahS2(prodi) ? { ...HASIL_PRASIDANG, label: 'Hasil Seminar Proposal' } : HASIL_PRASIDANG,
+        pakaiIstilahS2(prodi) ? { ...NILAI_SIDANG, label: 'Nilai Tesis' } : NILAI_SIDANG,
         NILAI_BIMBINGAN, NILAI_AKHIR, ...(akunEksternal ? [AKUN_EKSTERNAL] : []),
       ]
       return { ...section, group: { label: 'Penilaian', items: pre(nilai) } }

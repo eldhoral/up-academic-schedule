@@ -2,6 +2,7 @@ import { kuliahDates, type Minggu } from '@/app/jadwal-dosen/events'
 import { mondayOf } from '@/lib/week'
 import type { HariLibur } from '@/lib/hari-libur'
 import type { KeteranganUjian } from '@/app/[prodi]/ujian/exam-types'
+import type { Prodi } from '@/lib/prodi'
 
 // The main calendar's pieces: everything one lecturer's feed knew about, widened to the
 // whole faculty (both prodi, all semesters and programs, all three schedule types).
@@ -13,7 +14,7 @@ export type KalTerm = { label: string; mulai: string | null; selesai: string | n
 /** A weekly meeting, pre-named by the page: dosen names resolved, room or Zoom computed. */
 export type KalKuliah = {
   id: string
-  prodi: 's1' | 's2'
+  prodi: Prodi
   jenis_kelas: 'reguler' | 'regsus'
   semester_ke: number
   kode_mk: string
@@ -31,7 +32,7 @@ export type KalKuliah = {
 
 export type KalUjian = {
   id: string
-  prodi: 's1' | 's2'
+  prodi: Prodi
   jenis_kelas: 'reguler' | 'regsus'
   jenis_ujian: 'uts' | 'uas'
   semester_ke: number
@@ -49,7 +50,7 @@ export type KalUjian = {
 
 export type KalSidang = {
   id: string
-  prodi: 's1' | 's2'
+  prodi: Prodi
   jenis: 'prasidang' | 'sidang'
   tanggal: string
   jam_mulai: string
@@ -82,7 +83,7 @@ export type KalEventSidang = KalEvent & { jenis: 'sidang'; row: KalSidang }
 export type AnyKalEvent = KalEventKuliah | KalEventUjian | KalEventSidang
 
 /** Dated UTS/UAS of the term, any lecturer: the weeks a program's kuliah pauses. */
-export type ExamDay = { prodi: 's1' | 's2'; jenis_kelas: 'reguler' | 'regsus'; tanggal: string }
+export type ExamDay = { prodi: Prodi; jenis_kelas: 'reguler' | 'regsus'; tanggal: string }
 
 /** A weekly meeting over the term, one event per real date, minus its program's exam weeks (and hari libur). */
 export function expandKuliah(rows: KalKuliah[], term: KalTerm, examDays: ExamDay[], libur: HariLibur[] = []): KalEventKuliah[] {

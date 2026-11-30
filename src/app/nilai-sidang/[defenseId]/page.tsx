@@ -5,7 +5,7 @@ import { AppShell } from '@/components/AppShell'
 import { TabelFakta } from '@/components/TabelFakta'
 import { KotakNilai } from '@/components/KotakNilai'
 import { getCurrentUser, canManage, isPenguji } from '@/lib/roles'
-import { canAccessProdi } from '@/lib/prodi'
+import { canAccessProdi, pakaiIstilahS2 } from '@/lib/prodi'
 import { tanggalPanjang } from '@/lib/hari'
 import {
   adminSidang, ANGGOTA_I_LEGACY, aksesSidang, PERAN_SIDANG, PERAN_SIDANG_LABEL, penilaianSidangPath, peranPenguji,
@@ -111,7 +111,7 @@ export default async function NilaiSidangPage(props: PageProps<'/nilai-sidang/[d
       {penguji && (
         <Link href="/penilaian" className="text-[0.87rem] text-[var(--tinta-2)] hover:underline">‹ Penilaian Saya</Link>
       )}
-      <h1 className="m-0 mt-[0.4rem] text-[1.6rem] font-semibold tracking-[-0.02em]">{defense.prodi === 's2' ? 'Nilai Tesis' : 'Nilai Sidang'}</h1>
+      <h1 className="m-0 mt-[0.4rem] text-[1.6rem] font-semibold tracking-[-0.02em]">{pakaiIstilahS2(defense.prodi) ? 'Nilai Tesis' : 'Nilai Sidang'}</h1>
       <TabelFakta fakta={fakta} />
     </>
   )

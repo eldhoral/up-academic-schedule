@@ -1,4 +1,4 @@
-import type { Prodi } from '../prodi'
+import { type Prodi, parseProdi } from '../prodi'
 import type { PeranPrasidang } from './prasidang'
 
 export type Peran = 'pembimbing_1' | 'pembimbing_2'
@@ -22,7 +22,7 @@ export type AksesBeritaAcara =
   | { kind: 'terkirim'; peran: PeranPrasidang }
 
 /** A prasidang (S1) or seminar proposal (S2) with an online berita acara (S2 too since kiprat 2026-11-27). */
-export const isPrasidangDinilai = (s: { prodi: string; jenis: string }): boolean => (s.prodi === 's1' || s.prodi === 's2') && s.jenis === 'prasidang'
+export const isPrasidangDinilai = (s: { prodi: string; jenis: string }): boolean => !!parseProdi(s.prodi) && s.jenis === 'prasidang'
 
 export function peranPrasidang(d: DefenseRef, kode: string): PeranPrasidang | null {
   if (!isPrasidangDinilai(d) || !kode) return null
@@ -105,7 +105,7 @@ export type AksesSidang =
   | { kind: 'terkunci' }
 
 /** A sidang skripsi (S1) or sidang tesis (S2) graded online (S2 too since kiprat 2026-11-27). */
-export const bisaDinilaiSidang = (s: { prodi: string; jenis: string }): boolean => (s.prodi === 's1' || s.prodi === 's2') && s.jenis === 'sidang'
+export const bisaDinilaiSidang = (s: { prodi: string; jenis: string }): boolean => !!parseProdi(s.prodi) && s.jenis === 'sidang'
 
 export function peranPenguji(d: SidangRef, kode: string): PeranSidang | null {
   if (!bisaDinilaiSidang(d) || !kode) return null

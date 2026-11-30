@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays } from '../week'
 import { todayJakarta } from './akses'
 import { round2 } from './nilai'
+import { PRODI, type Prodi } from '../prodi'
 
 export type Aspek = { label: string; bobot: number; sub: string[] }
 export type BarisNilai = { min: number; huruf: string; mutu: number }
@@ -255,6 +256,12 @@ function parseTanggal(v: unknown): string | null {
   if (!str(v) || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null
   const d = new Date(`${v}T00:00:00Z`)
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null
+}
+
+/** Every prodi's rules, for lists that span the prodi (Jadwal Dosen, Penilaian). */
+export async function loadAturanSemua(db: SupabaseClient): Promise<Record<Prodi, Aturan>> {
+  const list = await Promise.all(PRODI.map((p) => loadAturan(db, p)))
+  return Object.fromEntries(PRODI.map((p, i) => [p, list[i]])) as Record<Prodi, Aturan>
 }
 
 /** The prodi's rules; each missing or invalid kunci falls back to the default so a bad row never breaks grading. */

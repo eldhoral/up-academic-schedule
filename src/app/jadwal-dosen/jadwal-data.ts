@@ -2,10 +2,10 @@ import { GABUNGAN, KETERANGAN_LABEL, needsRoom, type KeteranganUjian, type Penga
 import { fetchHariLibur } from '@/lib/hari-libur'
 import { HARI_DB } from '@/lib/hari'
 import { lecturerDisplayName } from '@/lib/import/tables'
-import type { JenisKelas, Prodi } from '@/lib/prodi'
+import { parseProdi, PRODI, type JenisKelas, type Prodi } from '@/lib/prodi'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { aksesBimbingan, todayJakarta, type Peran } from '@/lib/penilaian/akses'
-import { loadAturan } from '@/lib/penilaian/aturan'
+import { loadAturanSemua } from '@/lib/penilaian/aturan'
 import type { BimbinganItem, JadwalDosen, KuliahItem, Minggu, SidangItem, SidangPeran, UjianItem, UjianPeran } from './events'
 import { isJadwalToken } from './token'
 import type { HariLibur } from '@/lib/hari-libur'
@@ -41,7 +41,7 @@ export type RawJadwal = { lecturer: RawLecturer; term: RawTerm | null; schedules
 
 /** The prasidang Zoom meeting of a program, from that program's settings ('prasidang_zoom_*'). */
 export type ZoomRoom = { id: string; passcode: string }
-export type ZoomPerProdi = Partial<Record<'s1' | 's2', ZoomRoom>>
+export type ZoomPerProdi = Partial<Record<Prodi, ZoomRoom>>
 
 /** Tempat on the board: prasidang sits in its own breakout room, sidang in a room. */
 export function prasidangTempat(kelompok: number | null, zoom: ZoomRoom | undefined): string {
@@ -182,8 +182,8 @@ export async function loadJadwalDosen(token: string): Promise<JadwalDosen | null
 
   const zoom: ZoomPerProdi = {}
   for (const row of (zoomQuery.data ?? []) as { prodi: string; key: string; value: string }[]) {
-    const prodi = row.prodi as 's1' | 's2'
-    if (prodi !== 's1' && prodi !== 's2') continue
+    const prodi = parseProdi(row.prodi)
+    if (!prodi) continue
     ;(zoom[prodi] ??= { id: '', passcode: '' })
     if (row.key === 'prasidang_zoom_id') zoom[prodi]!.id = row.value ?? ''
     if (row.key === 'prasidang_zoom_passcode') zoom[prodi]!.passcode = row.value ?? ''
@@ -231,15 +231,14 @@ async function bimbinganTerbuka(db: ReturnType<typeof createAdminClient>, kode: 
     const mhs = new Map([...(m1.data ?? []), ...(m2.data ?? [])].map((m) => [m.npm as string, m]))
     if (mhs.size === 0) return []
     const { data: sid, error } = await db.from('defenses').select('id, prodi, jenis, npm, nama_mahasiswa')
-      .eq('jenis', 'sidang').in('prodi', ['s1', 's2']).in('npm', [...mhs.keys()])
+      .eq('jenis', 'sidang').in('prodi', PRODI).in('npm', [...mhs.keys()])
     if (error) throw error
     const ids = (sid ?? []).map((d) => d.id as string)
     if (ids.length === 0) return []
-    const [hs, nb, s1, s2] = await Promise.all([
+    const [hs, nb, aturan] = await Promise.all([
       db.from('hasil_sidang').select('defense_id, locked_at, yudisium_lulus').in('defense_id', ids),
       db.from('nilai_bimbingan').select('defense_id, peran').eq('kode_dosen', kode).in('defense_id', ids),
-      loadAturan(db, 's1'),
-      loadAturan(db, 's2'),
+      loadAturanSemua(db),
     ])
     if (hs.error || nb.error) throw hs.error ?? nb.error
     const kunci = new Map((hs.data ?? []).map((h) => [h.defense_id as string, { lockedAt: h.locked_at as string, lulus: !!h.yudisium_lulus }]))
@@ -254,7 +253,7 @@ async function bimbinganTerbuka(db: ReturnType<typeof createAdminClient>, kode: 
           submitted: new Set((nb.data ?? []).filter((n) => n.defense_id === d.id).map((n) => n.peran as Peran)),
           kunci: kunci.get(d.id as string) ?? null,
           today,
-          periode: (prodi === 's2' ? s2 : s1).periodeBimbingan,
+          periode: aturan[prodi].periodeBimbingan,
         },
       )
       return akses.kind === 'isi' ? [{ id: d.id as string, prodi, npm: d.npm as string, nama_mahasiswa: d.nama_mahasiswa as string, batas: akses.batas }] : []

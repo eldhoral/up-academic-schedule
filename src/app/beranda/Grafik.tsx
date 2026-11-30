@@ -1,5 +1,5 @@
 import type { HitunganPrasidang, HariKelas, TitikNilai } from '@/app/beranda-data'
-import type { Prodi } from '@/lib/prodi'
+import { PRODI_CONFIG, type Prodi } from '@/lib/prodi'
 
 /*
  * Drawn as in Final-Beranda.dc.html: a 520×200 viewBox, four grid lines (y 20/70/120/170),
@@ -8,19 +8,19 @@ import type { Prodi } from '@/lib/prodi'
 
 const Kosong = () => <p className="m-0 py-[2rem] text-center text-[0.933rem] text-[var(--tinta-3)]">Belum ada data.</p>
 
-export const WARNA_PRODI: Record<Prodi, string> = { s1: 'var(--aksen-2)', s2: 'var(--aksen)' }
+export const WARNA_PRODI: Record<Prodi, string> = { s1: 'var(--aksen-2)', s2: 'var(--aksen)', pr: 'var(--grafik-oranye)' }
 
 const GARIS_Y = [20, 70, 120, 170]
 const TEKS = { fontSize: 11, fill: 'var(--tinta-3)' }
 
-/** S1/S2 swatches for the "Kelas per Hari" header. */
+/** Per-prodi swatches for the "Kelas per Hari" header. */
 export function LegendaProdi({ prodiList }: { prodiList: Prodi[] }) {
   return (
     <div className="flex gap-[0.933rem] text-[0.8rem] text-[var(--tinta-2)]">
       {prodiList.map((p) => (
         <span key={p} className="flex items-center gap-[0.4rem]">
           <span aria-hidden="true" className="size-[10px] rounded-[3px]" style={{ background: WARNA_PRODI[p] }} />
-          {p.toUpperCase()}
+          {PRODI_CONFIG[p].short}
         </span>
       ))}
     </div>
@@ -37,7 +37,7 @@ export function BatangHari({ data, prodiList }: { data: HariKelas[]; prodiList: 
   const atas = langkah * 3
   const slot = 480 / data.length
   const keterangan = `Kelas per hari. ${prodiList
-    .map((p) => `${p.toUpperCase()}: ${data.map((d) => `${d.label} ${d.jumlah[p] ?? 0}`).join(', ')}`)
+    .map((p) => `${PRODI_CONFIG[p].short}: ${data.map((d) => `${d.label} ${d.jumlah[p] ?? 0}`).join(', ')}`)
     .join('. ')}.`
 
   return (

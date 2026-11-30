@@ -10,7 +10,7 @@ import { romanSemester } from '@/lib/print'
 import { dayLabel, defaultWeek, mondayOf, weekDays } from '@/lib/week'
 import { PROGRAM_LABEL, SIDANG_PERAN_LABEL } from '@/app/jadwal-dosen/events'
 import { defenseLinkLabel, jenisLabel } from '@/app/[prodi]/sidang/defense-types'
-import { type Prodi } from '@/lib/prodi'
+import type { Prodi } from '@/lib/prodi'
 import { liburOn, type HariLibur } from '@/lib/hari-libur'
 import { GABUNGAN, KETERANGAN_LABEL, needsRoom } from '@/app/[prodi]/ujian/exam-types'
 import {
@@ -30,7 +30,7 @@ const CONTROL = 'bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[v
 
 type Year = { id: string; label: string }
 
-const PRODI_LABEL: Record<Prodi, string> = { s1: 'S1', s2: 'S2' }
+const PRODI_LABEL: Record<Prodi, string> = { s1: 'S1', s2: 'S2', pr: 'Profesi' }
 
 /** Tempat on the board: prasidang sits in a breakout room, sidang in a room. */
 const sidangTempat = (d: KalSidang) => (d.room_nama ? `Ruang ${d.room_nama}` : d.kelompok !== null ? `Kelompok ${d.kelompok} (Zoom)` : '—')

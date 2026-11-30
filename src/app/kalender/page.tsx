@@ -6,6 +6,7 @@ import { fetchHariLibur } from '@/lib/hari-libur'
 import { type KeteranganUjian } from '@/app/[prodi]/ujian/exam-types'
 import { KalenderClient } from './KalenderClient'
 import { type KalKuliah, type KalSidang, type KalTerm, type KalUjian } from './items'
+import type { Prodi } from '@/lib/prodi'
 
 // The main calendar: every schedule of one academic year — kuliah of both prodi,
 // UTS/UAS and prasidang/sidang — on one dated week grid. The per-program/per-type
@@ -60,7 +61,7 @@ export default async function KalenderPage(props: PageProps<'/kalender'>) {
   const kuliah: KalKuliah[] = chosen
     ? ((scheduleQuery.data as unknown as RawSchedule[] | null) ?? []).map((s) => ({
         id: s.id,
-        prodi: s.prodi as 's1' | 's2',
+        prodi: s.prodi as Prodi,
         jenis_kelas: s.jenis_kelas as 'reguler' | 'regsus',
         semester_ke: s.semester_ke,
         kode_mk: s.kode_mk,
@@ -87,7 +88,7 @@ export default async function KalenderPage(props: PageProps<'/kalender'>) {
   const ujian: KalUjian[] = chosen
     ? ((examQuery.data as unknown as RawExam[] | null) ?? []).map((e) => ({
         id: e.id,
-        prodi: e.prodi as 's1' | 's2',
+        prodi: e.prodi as Prodi,
         jenis_kelas: e.jenis_kelas as 'reguler' | 'regsus',
         jenis_ujian: e.jenis_ujian as 'uts' | 'uas',
         semester_ke: e.semester_ke,
@@ -119,7 +120,7 @@ export default async function KalenderPage(props: PageProps<'/kalender'>) {
   const sidang: KalSidang[] = chosen
     ? ((defenseQuery.data as unknown as RawDefense[] | null) ?? []).map((d) => ({
         id: d.id,
-        prodi: d.prodi as 's1' | 's2',
+        prodi: d.prodi as Prodi,
         jenis: d.jenis as 'prasidang' | 'sidang',
         tanggal: d.tanggal,
         jam_mulai: hm(d.jam_mulai),

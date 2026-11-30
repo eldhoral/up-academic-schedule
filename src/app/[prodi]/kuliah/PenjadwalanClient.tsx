@@ -55,7 +55,7 @@ function KuliahFindingsBar({
       }))}
       notes={beban.map(
         (b) =>
-          `${nama.get(b.kode_dosen) ?? b.kode_dosen} mengajar ${b.sks} SKS tahun akademik ini (S1 dan S2), melebihi batas ${b.maks} SKS${b.policy === 'blok' ? ' — menambah jadwal untuknya diblokir' : ''}.`
+          `${nama.get(b.kode_dosen) ?? b.kode_dosen} mengajar ${b.sks} SKS tahun akademik ini (semua prodi), melebihi batas ${b.maks} SKS${b.policy === 'blok' ? ' — menambah jadwal untuknya diblokir' : ''}.`
       )}
       onView={onView}
     />

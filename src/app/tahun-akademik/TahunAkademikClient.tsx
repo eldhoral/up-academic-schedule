@@ -134,7 +134,7 @@ function HariLiburSection({ libur, canEdit }: { libur: HolidayRow[]; canEdit: bo
       <div className="pb-[1rem] border-b border-[var(--garis)] mb-[1.2rem]">
         <h2 className="text-[1.07rem] font-semibold m-0">Hari Libur</h2>
         <p className="text-[0.87rem] text-[var(--tinta-3)] mt-[0.2rem] mb-0">
-          Tanggal tanpa kuliah, untuk kedua prodi: kuliah tidak tampil di jadwal dosen dan Kalender Gabungan. Ujian
+          Tanggal tanpa kuliah, untuk semua prodi: kuliah tidak tampil di jadwal dosen dan Kalender Gabungan. Ujian
           dan sidang yang tetap diadakan di tanggal ini mendapat peringatan saat dientri.
         </p>
       </div>
