@@ -31,7 +31,8 @@ const classKey = (r: ClassKey) => `${r.jenis_kelas}|${r.semester_ke}|${r.kode_mk
 export const COPY_CONFLICT = 'academic_year_id,jenis_kelas,semester_ke,kode_mk,kelas'
 
 /**
- * Only the course/class and its dosen carry over. Session (day/time/week) and room (in person and Zoom)
+ * The course/class, its session (day/time/week) and its dosen carry over: schedules.hari and jam_* are
+ * NOT NULL with a day CHECK, so a blank session cannot be stored. Room (in person and Zoom) and keterangan
  * are left blank for the admin to fill in; enrolment and any clash override belong to the year they were made in.
  */
 export function copiedSchedules(source: SourceSchedule[], academic_year_id: string) {
@@ -42,12 +43,12 @@ export function copiedSchedules(source: SourceSchedule[], academic_year_id: stri
     semester_ke: s.semester_ke,
     kode_mk: s.kode_mk,
     kelas: s.kelas,
-    hari: '',
-    jam_mulai: '',
-    jam_selesai: '',
+    hari: s.hari,
+    jam_mulai: s.jam_mulai,
+    jam_selesai: s.jam_selesai,
     room_id: null,
     zoom_id: '',
-    minggu: 'setiap' as Minggu,
+    minggu: s.minggu,
     keterangan: '',
     jumlah_mhs: 0,
     is_override: false,

@@ -267,8 +267,9 @@ export async function deleteScheduleAction(prodi: Prodi, id: string): Promise<Fo
 export type CopyYearState = { error: string } | { success: true; message: string }
 
 /**
- * Brings over one program's courses and dosen (all semesters) from the same term a year earlier. Session
- * and room stay blank for the admin to fill in. A class that already exists here is left as it is.
+ * Brings over one program's courses, sessions and dosen (all semesters) from the same term a year earlier.
+ * Room stays blank for the admin to fill in. A class that already exists here is left as it is. Clashes are
+ * not checked one by one: the findings bar shows any the copy brings in, to fix there.
  */
 export async function copyFromPreviousYearAction(c: { prodi: Prodi; academic_year_id: string; jenis_kelas: string }): Promise<CopyYearState> {
   const gate = await writableProdi(c.prodi)
@@ -279,7 +280,7 @@ export async function copyFromPreviousYearAction(c: { prodi: Prodi; academic_yea
   const supabase = await createClient()
   const { data: source, error } = await supabase
     .from('schedules')
-    .select('prodi, jenis_kelas, semester_ke, kode_mk, kelas, schedule_lecturers(kode_dosen, urutan)')
+    .select('prodi, jenis_kelas, semester_ke, kode_mk, kelas, hari, jam_mulai, jam_selesai, minggu, schedule_lecturers(kode_dosen, urutan)')
     .eq('academic_year_id', sourceYear)
     .eq('prodi', gate.prodi)
     .eq('jenis_kelas', c.jenis_kelas)

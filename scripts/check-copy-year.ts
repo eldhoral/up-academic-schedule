@@ -8,7 +8,7 @@ assert.equal(previousYearId('20300'), '20290')
 assert.equal(previousYearId('2026/2027'), null, 'an id off the YYYYT convention has no known previous term')
 assert.equal(previousYearId(''), null)
 
-// --- copiedSchedules: only the course/class and dosen carry over ----------------
+// --- copiedSchedules: course/class, session and dosen carry over; room does not --
 const source: SourceSchedule[] = [
   {
     prodi: 's1', jenis_kelas: 'reguler', semester_ke: 3, kode_mk: 'MK1', kelas: 'A',
@@ -21,14 +21,19 @@ const source: SourceSchedule[] = [
     schedule_lecturers: [],
   },
 ]
-// Session and room are left blank for the user to fill in; the rest carry over.
+// The session (day, time, week) carries over: the DB requires a real day and time (hari CHECK, TIME NOT NULL).
+// Room, Zoom and keterangan are left blank for the user to fill in.
 assert.deepEqual(copiedSchedules(source, '20261')[0], {
   academic_year_id: '20261',
   prodi: 's1', jenis_kelas: 'reguler', semester_ke: 3, kode_mk: 'MK1', kelas: 'A',
-  hari: '', jam_mulai: '', jam_selesai: '', room_id: null, zoom_id: '', minggu: 'setiap', keterangan: '',
+  hari: 'SENIN', jam_mulai: '07:30:00', jam_selesai: '09:10:00', room_id: null, zoom_id: '', minggu: 'setiap', keterangan: '',
   jumlah_mhs: 0, is_override: false, override_reason: '', override_by: null,
 })
-assert.equal(copiedSchedules(source, '20261')[0].room_id, null, 'room is left blank for manual entry')
+assert.equal(copiedSchedules(source, '20261')[1].minggu, 'ganjil', 'week parity carries over with the session')
+for (const r of copiedSchedules(source, '20261')) {
+  assert.ok(['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU', 'MINGGU'].includes(r.hari), `hari "${r.hari}" passes the DB check`)
+  assert.match(r.jam_mulai, /^\d{2}:\d{2}/, 'jam_mulai is a time, not blank')
+}
 
 // --- copiedLecturers: only rows actually inserted get their dosen ----------------
 // MK2 already existed in the target year (upsert skipped it), so it is not in `inserted`.
