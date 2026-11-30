@@ -1880,6 +1880,8 @@ do $$ begin
     -- kiprat 2026-11-27: the scores are kept, so Anggota I's form opens filled in.
     assert (select aspek from nilai_sidang_draf where defense_id = (select id from uv) and peran = 'anggota_1')
         = '[{"label": "A", "bobot": 100, "skor": 75}]'::jsonb, 'the unvalidated grade is kept as a draft';
+    -- kiprat 2026-11-30: loadDrafSidang reads it through the admin client.
+    assert has_table_privilege('service_role', 'nilai_sidang_draf', 'select'), 'service_role reads nilai_sidang_draf';
 end $$;
 -- Only the server reads the draft.
 select set_config('request.jwt.claim.sub', :'dosen', false);
