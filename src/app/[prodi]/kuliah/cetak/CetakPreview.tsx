@@ -89,9 +89,9 @@ function KelasRows({ kelas, rows }: { kelas: string; rows: PrintRow[] }) {
     <>
       <BandRow span={COLUMNS.length}>KELAS {kelas}</BandRow>
       {rows.map((r, i) => {
-        // The day shows once per run of rows, so the week reads down the table.
+        // Every row names its day (kiprat 2026-11-30); a stronger line still marks where a new day starts.
         const sameDay = i > 0 && rows[i - 1].hari === r.hari
-        const values = [r.kode_mk, r.mata_kuliah, r.sks, sameDay ? null : r.hari, r.jam, r.dosen, r.ruangan, r.zoom]
+        const values = [r.kode_mk, r.mata_kuliah, r.sks, r.hari, r.jam, r.dosen, r.ruangan, r.zoom]
         return (
           <tr
             key={r.id}
@@ -99,7 +99,7 @@ function KelasRows({ kelas, rows }: { kelas: string; rows: PrintRow[] }) {
           >
             {values.map((value, col) => (
               <td key={col} className={`${cell('center')} ${MONO_COLUMNS.has(col) ? 'mono' : ''} ${col === 3 ? 'font-medium' : ''}`}>
-                {col === 3 && sameDay ? <span className="sr-only">{r.hari}</span> : value}
+                {value}
               </td>
             ))}
           </tr>
