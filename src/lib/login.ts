@@ -19,6 +19,27 @@ export const namaTampil = (email: string, appMetadata?: Record<string, unknown> 
 export const USERNAME_MAX = 64
 const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/
 
+/** A username login: its Auth email is <username>@penguji.local, an address with no inbox. */
+export const akunUsername = (email: string): boolean => email.endsWith(`@${DOMAIN}`)
+
+/**
+ * The real address a username account's Lupa kata sandi link goes to (2026-12-01), set by the Super Admin on Pengguna and
+ * kept in app_metadata.email_pemulihan (only the service role writes it). Blank = none.
+ */
+export function cekEmailPemulihan(raw: string): { email: string } | { error: string } {
+  const email = raw.trim().toLowerCase()
+  if (!email) return { email: '' }
+  if (email.length > 254 || !EMAIL.test(email) || akunUsername(email)) return { error: 'Email pemulihan tidak valid.' }
+  return { email }
+}
+
+/**
+ * Where the reset link goes: the login itself when it is a real email; else, for a DOSEN, the Data Dosen email (the one
+ * source for a lecturer's address); else the email pemulihan. null = nowhere to send.
+ */
+export const alamatPemulihan = (email: string, appMetadata?: Record<string, unknown> | null, emailDosen?: string | null): string | null =>
+  !akunUsername(email) ? email : emailDosen?.trim() || (typeof appMetadata?.email_pemulihan === 'string' && appMetadata.email_pemulihan) || null
+
 /**
  * A new username: 3-64 of a-z 0-9 . _ -, starting with a letter or digit, or a real email address
  * (kiprat 2026-11-30). eks- belongs to the external day accounts; @penguji.local is the bare usernames' domain.

@@ -1,6 +1,6 @@
 'use server'
 
-import { cekUsername, emailLogin } from '@/lib/login'
+import { akunUsername, cekEmailPemulihan, cekUsername, emailLogin } from '@/lib/login'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCurrentUser, ROLES, type Role } from '@/lib/roles'
@@ -86,6 +86,9 @@ export async function createUserAction(_prev: FormState, formData: FormData): Pr
   if ('error' in login) return login
   if (!password || password.length < 8) return { error: 'Kata sandi minimal 8 karakter.' }
   if (!role) return { error: 'Peran tidak valid.' }
+  // Only a staff username login keeps one: an email login gets the link at the email, a DOSEN at its Data Dosen email.
+  const pemulihan = login.username.includes('@') || role === 'DOSEN' ? { email: '' } : cekEmailPemulihan((formData.get('email_pemulihan') as string) ?? '')
+  if ('error' in pemulihan) return pemulihan
   if (role !== 'DOSEN' && !readProdiAccess(formData)) return { error: 'Akses prodi tidak valid.' }
 
   const admin = createAdminClient()
@@ -96,7 +99,7 @@ export async function createUserAction(_prev: FormState, formData: FormData): Pr
     email: emailLogin(login.username),
     password,
     email_confirm: true,
-    app_metadata: { username: login.tampil },
+    app_metadata: { username: login.tampil, ...(pemulihan.email ? { email_pemulihan: pemulihan.email } : {}) },
   })
   if (error) return { error: error.code === 'email_exists' ? `Username ${login.username} sudah dipakai.` : humanDbError(error) }
 
@@ -178,6 +181,31 @@ export async function deleteUserAction(userId: string): Promise<FormState> {
 
   revalidatePath('/pengguna')
   return { success: true }
+}
+
+/** A username account's email pemulihan (see cekEmailPemulihan); blank removes it. */
+export async function updateEmailPemulihanAction(userId: string, raw: string): Promise<{ error: string } | { ok: true }> {
+  try {
+    await requireSuperadmin()
+  } catch (e) {
+    return { error: (e as Error).message }
+  }
+  const cek = cekEmailPemulihan(typeof raw === 'string' ? raw : '')
+  if ('error' in cek) return cek
+
+  const admin = createAdminClient()
+  const { data, error } = await admin.auth.admin.getUserById(userId)
+  if (error) return { error: humanDbError(error) }
+  if (!akunUsername(data.user.email ?? '')) return { error: 'Akun ini masuk dengan email; tautan atur ulang dikirim ke email itu.' }
+  const { data: profile } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle()
+  if (profile?.role === 'DOSEN') return { error: 'Email akun Dosen diambil dari Data Dosen.' }
+
+  // Auth merges app_metadata key by key, so username stays; a null value deletes the key.
+  const { error: saveError } = await admin.auth.admin.updateUserById(userId, { app_metadata: { email_pemulihan: cek.email || null } })
+  if (saveError) return { error: humanDbError(saveError) }
+
+  revalidatePath('/pengguna')
+  return { ok: true }
 }
 
 /** Super Admin sets the new password it typed (kiprat 2026-11-27: not generated). Same rule as a new account's. */

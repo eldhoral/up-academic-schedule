@@ -212,8 +212,8 @@ function MasukForm() {
               Atur ulang kata sandi
             </h3>
             <p className="text-[0.87rem] text-[var(--tinta-3)] mb-[1rem] leading-[1.4]">
-              Masukkan alamat email yang telah terdaftar. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi Anda.
-              Masuk dengan username? Minta Super Admin mengatur ulang kata sandi Anda.
+              Masukkan email atau username Anda. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi ke email akun Anda.
+              Akun username tanpa email terdaftar? Minta Super Admin mengatur ulang kata sandi Anda.
             </p>
 
             {forgotState?.message && (
@@ -231,11 +231,14 @@ function MasukForm() {
               <form onSubmit={handleForgotSubmit}>
                 <div className="mb-[1rem]">
                   <label htmlFor="forgot-email" className="block text-[0.87rem] font-medium mb-[0.3rem]">
-                    Email terdaftar
+                    Email atau username
                   </label>
                   <input
                     id="forgot-email"
-                    type="email"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck="false"
                     required
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}

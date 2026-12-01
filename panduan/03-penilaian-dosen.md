@@ -62,7 +62,7 @@ Untuk S2 dan Profesi, "prasidang" disebut **seminar proposal**, "sidang" disebut
 - Setelah lima kali gagal masuk, proses masuk ditunda **15 menit**.
 - Satu akun hanya bisa dipakai di satu perangkat pada saat yang sama. Bila muncul *"Akun ini sedang dipakai di perangkat lain…"*, klik **Keluar** di perangkat lain itu dulu.
 - Sesi berakhir sendiri setelah beberapa waktu tanpa aktivitas. Masuk kembali bila diminta.
-- **Lupa kata sandi?** hanya berlaku untuk akun yang masuk dengan email. Akun dengan username: minta Super Admin mengatur ulang kata sandi.
+- **Lupa kata sandi?** Ketik email atau username Anda. Tautan atur ulang dikirim ke email akun. Untuk akun Dosen, email akun adalah email Anda di Data Dosen. Email kosong? Minta staf prodi mengisinya di Data Dosen, atau minta Super Admin mengatur ulang kata sandi.
 
 ## 3. Penilaian Saya
 

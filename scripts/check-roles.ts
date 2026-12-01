@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { loadCurrentUser, canWrite, canManage, isDosen, isPenguji, ROLES, ROLE_LABEL } from '../src/lib/roles'
 import { generatePassword } from '../src/lib/password'
 import { usernameDosen } from '../src/lib/akun-dosen'
-import { cekUsername, emailLogin, namaLogin, namaTampil } from '../src/lib/login'
+import { alamatPemulihan, cekEmailPemulihan, cekUsername, emailLogin, namaLogin, namaTampil } from '../src/lib/login'
 
 // ---- username logins: a bare username maps to <username>@penguji.local; shown without the domain
 {
@@ -25,6 +25,15 @@ import { cekUsername, emailLogin, namaLogin, namaTampil } from '../src/lib/login
   assert.equal(namaTampil('akademiks2@penguji.local', { username: 'AKADEMIKS2' }), 'AKADEMIKS2')
   assert.equal(namaTampil('budi@penguji.local', {}), 'budi', 'older accounts: from the email')
   assert.equal(namaTampil('budi@penguji.local', null), 'budi')
+  // 2026-12-01: a username account's Lupa kata sandi link goes to its email pemulihan
+  assert.deepEqual(cekEmailPemulihan('  Budi@UP.ac.id '), { email: 'budi@up.ac.id' })
+  assert.deepEqual(cekEmailPemulihan(''), { email: '' }, 'blank = none')
+  for (const bad of ['budi', 'budi@up', 'x@penguji.local']) assert.ok('error' in cekEmailPemulihan(bad), bad)
+  assert.equal(alamatPemulihan('budi@penguji.local', { email_pemulihan: 'budi@up.ac.id' }), 'budi@up.ac.id')
+  assert.equal(alamatPemulihan('budi@penguji.local', {}), null, 'username without one: nowhere to send')
+  assert.equal(alamatPemulihan('a@b.id', { email_pemulihan: 'x@y.id' }), 'a@b.id', 'an email login gets the link itself')
+  assert.equal(alamatPemulihan('0311@penguji.local', {}, 'ani@up.ac.id'), 'ani@up.ac.id', 'a DOSEN: the Data Dosen email')
+  assert.equal(alamatPemulihan('0311@penguji.local', {}, ' '), null, 'blank Data Dosen email: nowhere to send')
 }
 
 // ---- dev account script: username = NIDN, else a placeholder from the kode; unique, lowercase

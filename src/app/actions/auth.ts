@@ -10,6 +10,7 @@ import { humanDbError } from '@/lib/db-error'
 import { emailLogin } from '@/lib/penilaian/akun-eksternal'
 import { eksternalAktif } from '@/lib/penilaian/akses'
 import { smtpTransport } from '@/lib/mailer'
+import { alamatPemulihan, namaTampil } from '@/lib/login'
 
 export type AuthState = {
   error?: string
@@ -113,10 +114,20 @@ export async function signInAction(
   redirect(pathSendiri(redirectTo) ? redirectTo : '/')
 }
 
-export async function resetPasswordAction(email: string): Promise<AuthState> {
-  if (!email || !email.includes('@')) {
+/** A DOSEN account's Data Dosen email; null for any other account. */
+async function emailDosen(admin: ReturnType<typeof createAdminClient>, userId: string): Promise<string | null> {
+  const { data: p } = await admin.from('profiles').select('role, kode_dosen').eq('id', userId).maybeSingle()
+  if (p?.role !== 'DOSEN' || !p.kode_dosen) return null
+  const { data: l } = await admin.from('lecturers').select('email').eq('kode_dosen', p.kode_dosen).maybeSingle()
+  return (l?.email as string | null | undefined) ?? null
+}
+
+/** input: the email or username the person signs in with. A username account's link goes to alamatPemulihan. */
+export async function resetPasswordAction(input: string): Promise<AuthState> {
+  const login = typeof input === 'string' ? input.trim() : ''
+  if (!login) {
     return {
-      error: 'Silakan masukkan alamat email yang valid.',
+      error: 'Silakan masukkan email atau username Anda.',
     }
   }
 
@@ -134,18 +145,21 @@ export async function resetPasswordAction(email: string): Promise<AuthState> {
   // (kiprat 2026-11-30): the link is made here and sent through the app's Gmail SMTP, like the revisi mail.
   // ponytail: failures are only logged, since an error message would tell whether the address has an account.
   try {
-    const { data, error } = await createAdminClient().auth.admin.generateLink({ type: 'recovery', email: email.trim() })
+    const admin = createAdminClient()
+    const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: emailLogin(login) })
+    // ponytail: a username account with no address still gets a link made, never sent; it expires unused.
+    const ke = data.user && alamatPemulihan(data.user.email ?? '', data.user.app_metadata, await emailDosen(admin, data.user.id))
     if (error) {
       if (error.code !== 'user_not_found') console.error('Tautan atur ulang kata sandi gagal dibuat:', error.message)
-    } else {
+    } else if (ke) {
       const transport = smtpTransport()
       if (!transport) throw new Error('SMTP belum dikonfigurasi')
       const link = `${origin}/auth/callback?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=recovery&next=/atur-kata-sandi`
-      const text = `Yth. Pengguna,\n\nKami menerima permintaan atur ulang kata sandi untuk akun ${data.user.email}. Buka tautan berikut untuk membuat kata sandi baru:\n\n${link}\n\nTautan hanya berlaku satu kali dan untuk waktu terbatas. Abaikan email ini bila Anda tidak memintanya.\n\nSalam,\nAkademik F.Psi UP`
+      const text = `Yth. Pengguna,\n\nKami menerima permintaan atur ulang kata sandi untuk akun ${namaTampil(data.user.email ?? '', data.user.app_metadata)}. Buka tautan berikut untuk membuat kata sandi baru:\n\n${link}\n\nTautan hanya berlaku satu kali dan untuk waktu terbatas. Abaikan email ini bila Anda tidak memintanya.\n\nSalam,\nAkademik F.Psi UP`
       const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       const [awal, akhir] = text.split(link).map((s) => esc(s).replace(/\n/g, '<br>'))
       await transport({
-        to: [data.user.email!],
+        to: [ke],
         subject: 'Atur Ulang Kata Sandi — Sistem Informasi Akademik Psikologi',
         text,
         html: `<div style="font-family:Arial,sans-serif;font-size:14px">${awal}<a href="${esc(link)}">Atur ulang kata sandi</a>${akhir}</div>`,
@@ -155,10 +169,10 @@ export async function resetPasswordAction(email: string): Promise<AuthState> {
     console.error('Email atur ulang kata sandi gagal dikirim:', err instanceof Error ? err.message : err)
   }
 
-  // Same confirmation regardless of whether email exists (per PLAN.md §3.1c)
+  // Same confirmation regardless of whether the account exists or has an email (per PLAN.md §3.1c)
   return {
     success: true,
-    message: 'Jika alamat email tersebut terdaftar, tautan atur ulang kata sandi telah dikirim. Silakan periksa kotak masuk Anda.',
+    message: 'Jika akun tersebut terdaftar dan memiliki email, tautan atur ulang kata sandi telah dikirim ke email itu. Silakan periksa kotak masuk Anda.',
   }
 }
 

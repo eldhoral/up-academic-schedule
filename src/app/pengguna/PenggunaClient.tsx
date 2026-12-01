@@ -6,7 +6,7 @@ import { Select, type SelectOption } from '@/components/Select'
 import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton'
 import { ROLES, ROLE_LABEL, type Role } from '@/lib/role-types'
 import { PRODI_ACCESS, PRODI_ACCESS_LABEL, type ProdiAccess } from '@/lib/prodi'
-import { createUserAction, deleteUserAction, resetPasswordAction, updateUserProdiAccessAction, updateUserRoleAction, type FormState } from './actions'
+import { createUserAction, deleteUserAction, resetPasswordAction, updateEmailPemulihanAction, updateUserProdiAccessAction, updateUserRoleAction, type FormState } from './actions'
 import { useEscape } from '@/components/useEscape'
 import { USERNAME_MAX } from '@/lib/login'
 
@@ -17,10 +17,12 @@ export type Profile = {
   prodi_access: ProdiAccess
   kode_dosen: string | null
   created_at: string
+  /** Username logins only: where Lupa kata sandi sends the link ('' = none yet). null = an email login. */
+  email_pemulihan: string | null
 }
 
 /** Every lecturer; only the non-eksternal ones without an account can be picked. */
-export type DosenOption = { kode_dosen: string; nama: string; eksternal: boolean }
+export type DosenOption = { kode_dosen: string; nama: string; eksternal: boolean; email: string | null }
 
 // EKSTERNAL accounts are made from Akun Penguji Eksternal, so the pickers never offer the role.
 const PICKABLE_ROLES = ROLES.filter((r) => r !== 'EKSTERNAL')
@@ -35,6 +37,7 @@ export function PenggunaClient({ users, currentUserId, dosen }: { users: Profile
   const [roleFilter, setRoleFilter] = useState<'semua' | Role>('semua')
 
   const dosenName = new Map(dosen.map((d) => [d.kode_dosen, d.nama]))
+  const dosenEmail = new Map(dosen.map((d) => [d.kode_dosen, d.email?.trim() ?? '']))
   const taken = new Set(users.map((u) => u.kode_dosen))
   const pickable = dosen
     .filter((d) => !d.eksternal && !taken.has(d.kode_dosen))
@@ -44,7 +47,7 @@ export function PenggunaClient({ users, currentUserId, dosen }: { users: Profile
     if (roleFilter !== 'semua' && u.role !== roleFilter) return false
     const q = query.trim().toLowerCase()
     if (!q) return true
-    return u.email.toLowerCase().includes(q)
+    return u.email.toLowerCase().includes(q) || !!u.email_pemulihan?.includes(q)
   })
 
   return (
@@ -100,7 +103,16 @@ export function PenggunaClient({ users, currentUserId, dosen }: { users: Profile
             <tbody>
               {filtered.map((u) => (
                 <tr key={u.id} className="border-t border-[var(--garis)] h-[2.4rem]">
-                  <Td>{u.email}</Td>
+                  <Td>
+                    {u.email}
+                    {u.email_pemulihan !== null && u.role === 'DOSEN' && u.kode_dosen && (
+                      // A lecturer's one address is its Data Dosen email; edit it there.
+                      <p className="mt-[0.2rem] text-[0.75rem] text-[var(--tinta-3)]">
+                        {dosenEmail.get(u.kode_dosen) ? <>Email pemulihan: {dosenEmail.get(u.kode_dosen)} (Data Dosen)</> : 'Email kosong di Data Dosen'}
+                      </p>
+                    )}
+                    {u.email_pemulihan !== null && u.role !== 'EKSTERNAL' && u.role !== 'DOSEN' && <EmailPemulihan userId={u.id} email={u.email_pemulihan} />}
+                  </Td>
                   <Td>
                     {u.id === currentUserId || u.role === 'EKSTERNAL' ? (
                       <span className="text-[var(--tinta-3)]">{ROLE_LABEL[u.role]}{u.id === currentUserId ? ' (Anda)' : ''}</span>
@@ -239,6 +251,93 @@ function RoleSelect({ userId, role, dosenOptions }: { userId: string; role: Role
   )
 }
 
+/** A username account's email pemulihan: shown under the username, edited in place. */
+function EmailPemulihan({ userId, email }: { userId: string; email: string }) {
+  const router = useRouter()
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(email)
+  const [isPending, startTransition] = useTransition()
+  const [error, setError] = useState('')
+
+  function save(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    startTransition(async () => {
+      let result: Awaited<ReturnType<typeof updateEmailPemulihanAction>>
+      try {
+        result = await updateEmailPemulihanAction(userId, value)
+      } catch {
+        result = { error: 'Tidak dapat menyimpan. Periksa koneksi lalu coba lagi.' }
+      }
+      if ('error' in result) setError(result.error)
+      else {
+        setEditing(false)
+        router.refresh()
+      }
+    })
+  }
+
+  if (!editing) {
+    return (
+      <p className="mt-[0.2rem] text-[0.75rem] text-[var(--tinta-3)]">
+        {email ? <>Email pemulihan: {email}</> : 'Belum ada email pemulihan'} ·{' '}
+        <button
+          type="button"
+          onClick={() => {
+            setValue(email)
+            setEditing(true)
+          }}
+          className="text-[var(--biru)] hover:underline cursor-pointer bg-transparent border-0 p-0"
+        >
+          {email ? 'Ubah' : 'Tambah'}
+        </button>
+      </p>
+    )
+  }
+
+  return (
+    <form onSubmit={save} noValidate className="mt-[0.3rem]">
+      <div className="flex items-center gap-[0.3rem]">
+        <input
+          type="email"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={isPending}
+          autoFocus
+          aria-label="Email pemulihan"
+          placeholder="nama@univpancasila.ac.id"
+          autoCapitalize="none"
+          spellCheck={false}
+          className="w-full max-w-[16rem] bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] px-[0.53rem] py-[0.3rem] text-[0.87rem] min-h-[2.1rem]"
+        />
+        <button
+          type="submit"
+          disabled={isPending}
+          className="px-[0.6rem] py-[0.3rem] rounded-[var(--r-kecil)] bg-[var(--biru)] text-white text-[0.8rem] font-medium cursor-pointer hover:bg-[var(--biru-hover)] disabled:opacity-60"
+        >
+          Simpan
+        </button>
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => {
+            setEditing(false)
+            setError('')
+          }}
+          className="px-[0.6rem] py-[0.3rem] rounded-[var(--r-kecil)] border border-[var(--garis-kuat)] text-[0.8rem] cursor-pointer hover:bg-[var(--cekung)]"
+        >
+          Batal
+        </button>
+      </div>
+      {error ? (
+        <p role="alert" className="mt-[0.2rem] text-[0.75rem] text-[var(--merah)]">{error}</p>
+      ) : (
+        <p className="mt-[0.2rem] text-[0.75rem] text-[var(--tinta-3)]">Kosongkan untuk menghapus.</p>
+      )}
+    </form>
+  )
+}
+
 function ProdiAccessSelect({ userId, access }: { userId: string; access: ProdiAccess }) {
   const router = useRouter()
   const [current, setCurrent] = useState(access)
@@ -339,9 +438,23 @@ function CreateUserModal({ dosenOptions, onClose }: { dosenOptions: SelectOption
                 options={dosenOptions}
                 className="w-full bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] px-[0.6rem] py-[0.4rem] text-[0.93rem] min-h-[2.4rem]"
               />
-              <p className="mt-[0.25rem] text-[0.8rem] text-[var(--tinta-3)]">Hanya dosen non-eksternal yang belum punya akun. Akses prodi: S1.</p>
+              <p className="mt-[0.25rem] text-[0.8rem] text-[var(--tinta-3)]">Hanya dosen non-eksternal yang belum punya akun. Akses prodi: S1. Lupa kata sandi dikirim ke email di Data Dosen.</p>
             </Field>
           ) : (
+            <>
+            <Field label="Email pemulihan (opsional)">
+              <input
+                name="email_pemulihan"
+                type="email"
+                maxLength={254}
+                placeholder="nama@univpancasila.ac.id"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoComplete="off"
+                className="w-full bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] px-[0.6rem] py-[0.4rem] text-[0.93rem]"
+              />
+              <p className="mt-[0.25rem] text-[0.8rem] text-[var(--tinta-3)]">Tujuan tautan Lupa kata sandi untuk akun username. Tidak dipakai bila username berupa email.</p>
+            </Field>
             <Field label="Akses Prodi">
               <Select
                 name="prodi_access"
@@ -351,6 +464,7 @@ function CreateUserModal({ dosenOptions, onClose }: { dosenOptions: SelectOption
                 className="w-full bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] px-[0.6rem] py-[0.4rem] text-[0.93rem] min-h-[2.4rem]"
               />
             </Field>
+            </>
           )}
 
           <div className="flex gap-[0.6rem] justify-end pt-[0.4rem]">
