@@ -51,7 +51,7 @@ export function NavDropdown({ label, items, current }: { label: string; items: T
       {open && (
         <ul
           id={id}
-          className="absolute left-0 top-full mt-[0.25rem] z-30 min-w-[14rem] m-0 p-[0.3rem] list-none bg-[var(--lembar)] border border-[var(--garis-kuat)] rounded-[var(--r-sedang)]"
+          className="popover-masuk absolute left-0 top-full mt-[0.25rem] z-30 min-w-[14rem] m-0 p-[0.3rem] list-none bg-[var(--lembar)] border border-[var(--garis-kuat)] rounded-[var(--r-sedang)]"
         >
           {items.map((t) => (
             <li key={t.href}>

@@ -97,9 +97,10 @@
     outline-offset: 1px;
   }
 
+  /* Reduce motion: colour and opacity changes still show state; anything that moves does not. */
   @media (prefers-reduced-motion: reduce) {
     * {
-      transition: none !important;
+      transition-property: opacity, color, background-color, border-color !important;
     }
   }
 
@@ -141,6 +142,12 @@
 @keyframes pudar-keluar {
   to { opacity: 0; }
 }
+@keyframes popover-masuk {
+  from { opacity: 0; transform: scale(0.97); }
+}
+@keyframes pesan-masuk {
+  from { opacity: 0; transform: translateY(4px); }
+}
 @keyframes sorot {
   from { background-color: var(--aksen-lembut); }
 }
@@ -148,13 +155,24 @@
 /* Page change: only the content fades in; sidebar and tab bar stay put (their highlight slides: PilGeser). */
 .halaman-masuk { animation: pudar-masuk 150ms var(--ease-out) backwards; }
 
-/* Beranda: sections rise in one after another. */
-.beranda-masuk > * { animation: naik-masuk 250ms var(--ease-out) backwards; }
-.beranda-masuk > :nth-child(2) { animation-delay: 40ms; }
-.beranda-masuk > :nth-child(3) { animation-delay: 80ms; }
-.beranda-masuk > :nth-child(4) { animation-delay: 120ms; }
-.beranda-masuk > :nth-child(5) { animation-delay: 160ms; }
-.beranda-masuk > :nth-child(n + 6) { animation-delay: 200ms; }
+/* Error and status messages rise in, so the eye lands on what just changed. Before the stagger
+   below so a staggered section that is itself a status keeps its delay. */
+[role="alert"],
+[role="status"] { animation: pesan-masuk 200ms var(--ease-out) backwards; }
+
+/* Dropdowns grow from their field: Radix gives Select its side; the others set transform-origin inline or open downward. */
+.popover-masuk {
+  animation: popover-masuk 150ms var(--ease-out) backwards;
+  transform-origin: var(--radix-select-content-transform-origin, top left);
+}
+
+/* Beranda and the login page: sections rise in one after another. */
+.beranda-masuk > *, .masuk-bertahap > * { animation: naik-masuk 250ms var(--ease-out) backwards; }
+.beranda-masuk > :nth-child(2), .masuk-bertahap > :nth-child(2) { animation-delay: 40ms; }
+.beranda-masuk > :nth-child(3), .masuk-bertahap > :nth-child(3) { animation-delay: 80ms; }
+.beranda-masuk > :nth-child(4), .masuk-bertahap > :nth-child(4) { animation-delay: 120ms; }
+.beranda-masuk > :nth-child(5), .masuk-bertahap > :nth-child(5) { animation-delay: 160ms; }
+.beranda-masuk > :nth-child(n + 6), .masuk-bertahap > :nth-child(n + 6) { animation-delay: 200ms; }
 
 /* Dialogs: backdrop fades, panel grows from 96% (centred: not anchored to a trigger). */
 [role="dialog"][aria-modal="true"].fixed.inset-0 { animation: pudar-masuk 200ms ease-out backwards; }
@@ -178,6 +196,10 @@ button:not(:disabled):active,
 
 @media (prefers-reduced-motion: reduce) {
   .beranda-masuk > *,
+  .masuk-bertahap > *,
+  .popover-masuk,
+  [role="alert"],
+  [role="status"],
   [role="dialog"][aria-modal="true"].fixed.inset-0 > :first-child,
   [role="dialog"][aria-modal="true"]:not(.inset-0),
   dialog[open] { animation-name: pudar-masuk; }

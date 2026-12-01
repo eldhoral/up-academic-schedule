@@ -88,7 +88,7 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          className="z-[60] overflow-hidden bg-[var(--lembar)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] min-w-[var(--radix-select-trigger-width)]"
+          className="popover-masuk z-[60] overflow-hidden bg-[var(--lembar)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] min-w-[var(--radix-select-trigger-width)]"
         >
           <SelectPrimitive.ScrollUpButton className="flex items-center justify-center h-[1.2rem] bg-[var(--lembar)] text-[var(--tinta-3)]">
             <ChevronIcon direction="up" />

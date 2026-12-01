@@ -104,7 +104,7 @@ export function PengaturanClient({ settings, canEdit, groups: groupOrder, fotoLo
       <input type="hidden" name="prodi" value={prodi} />
       {!canEdit && <p className="m-0 text-[0.87rem] text-[var(--tinta-3)]">Hanya Super Admin yang dapat mengubah pengaturan.</p>}
       {state && 'error' in state && (
-        <div className="bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.7rem] text-[0.87rem] text-[var(--merah)]">
+        <div role="alert" className="bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.7rem] text-[0.87rem] text-[var(--merah)]">
           {state.error}
         </div>
       )}
@@ -477,7 +477,7 @@ function FotoLoginSection({ canEdit }: { canEdit: boolean }) {
       </p>
 
       {error && (
-        <div className="mb-[0.8rem] bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.6rem] text-[0.8rem] text-[var(--merah)]">
+        <div role="alert" className="mb-[0.8rem] bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.6rem] text-[0.8rem] text-[var(--merah)]">
           {error}
         </div>
       )}

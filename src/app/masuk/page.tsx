@@ -66,7 +66,7 @@ function MasukForm() {
   }
 
   return (
-    <div className="w-full max-w-[25.3rem]">
+    <div className="masuk-bertahap w-full max-w-[25.3rem]">
       {/* Institution header */}
       <div className="mb-[1.6rem]">
         <p className="text-[0.93rem] font-medium text-[var(--tinta-2)] mb-[0.27rem]">
@@ -217,12 +217,12 @@ function MasukForm() {
             </p>
 
             {forgotState?.message && (
-              <div className="bg-[var(--biru-lembut)] border border-[var(--biru)]/20 rounded-[var(--r-kecil)] p-[0.67rem] text-[0.87rem] text-[var(--tinta)] mb-[1rem]">
+              <div role="status" className="bg-[var(--biru-lembut)] border border-[var(--biru)]/20 rounded-[var(--r-kecil)] p-[0.67rem] text-[0.87rem] text-[var(--tinta)] mb-[1rem]">
                 {forgotState.message}
               </div>
             )}
             {forgotState?.error && (
-              <div className="bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.67rem] text-[0.87rem] text-[var(--merah-teks)] mb-[1rem]">
+              <div role="alert" className="bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.67rem] text-[0.87rem] text-[var(--merah-teks)] mb-[1rem]">
                 {forgotState.error}
               </div>
             )}
@@ -321,7 +321,7 @@ function LoginCarousel() {
                 onClick={() => setActive(i)}
                 aria-label={`Foto ${i + 1}`}
                 aria-current={i === safeActive}
-                className={`h-[0.35rem] rounded-full transition-all cursor-pointer ${
+                className={`h-[0.35rem] rounded-full transition-[width,background-color] duration-200 ease-out cursor-pointer ${
                   i === safeActive ? 'w-[1.4rem] bg-white' : 'w-[0.35rem] bg-white/40 hover:bg-white/60'
                 }`}
               />

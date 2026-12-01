@@ -227,7 +227,7 @@ function AcademicYearFormModal({ year, onClose }: { year: AcademicYearRow | null
         </h3>
 
         {state && 'error' in state && (
-          <div className="bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.6rem] text-[0.87rem] text-[var(--merah)] mb-[1rem]">
+          <div role="alert" className="bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.6rem] text-[0.87rem] text-[var(--merah)] mb-[1rem]">
             {state.error}
           </div>
         )}

@@ -109,7 +109,7 @@ function ResetJadwalModal({ years, onClose }: { years: Year[]; onClose: () => vo
           </h3>
 
           {error && (
-            <div className="mt-[1rem] bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.6rem] text-[0.87rem] text-[var(--merah-teks)]">
+            <div role="alert" className="mt-[1rem] bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.6rem] text-[0.87rem] text-[var(--merah-teks)]">
               {error}
             </div>
           )}

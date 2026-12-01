@@ -181,7 +181,7 @@ function StudentFormModal({ student, dosen, onClose }: { student: Student | null
         <h3 className="m-0 text-[1.1rem] font-semibold mb-[1rem]">{student ? `Ubah ${student.npm}` : 'Tambah mahasiswa'}</h3>
 
         {state && 'error' in state && (
-          <div className="bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.6rem] text-[0.87rem] text-[var(--merah)] mb-[1rem]">
+          <div role="alert" className="bg-[var(--merah-lembut)] border border-[var(--merah-garis)] rounded-[var(--r-kecil)] p-[0.6rem] text-[0.87rem] text-[var(--merah)] mb-[1rem]">
             {state.error}
           </div>
         )}

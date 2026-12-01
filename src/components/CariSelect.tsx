@@ -195,8 +195,9 @@ export function CariSelect({
         createPortal(
           <div
             ref={listRef}
-            className="fixed z-[70] overflow-hidden bg-[var(--lembar)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)]"
-            style={{ top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width }}
+            className="popover-masuk fixed z-[70] overflow-hidden bg-[var(--lembar)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)]"
+            // Grows from the field: upward when the list opens above it.
+            style={{ top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width, transformOrigin: rect.bottom !== undefined ? 'bottom left' : 'top left' }}
           >
             <input
               ref={inputRef}
