@@ -307,10 +307,9 @@ function LoginCarousel() {
       ))}
       <div className="absolute inset-0 bg-gradient-to-t from-[var(--tinta)]/85 via-[var(--tinta)]/10 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-[2.4rem]">
-        <p className="m-0 text-[0.8rem] font-medium tracking-[0.04em] uppercase text-white/70">
-          Universitas Pancasila
-        </p>
-        <p className="mt-[0.27rem] text-[1.4rem] font-semibold leading-[1.3] text-white tracking-[-0.01em]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/logo-universitas-pancasila.png" alt="Universitas Pancasila" width={254} height={250} className="block h-[3.6rem] w-auto" />
+        <p className="mt-[0.6rem] text-[1.4rem] font-semibold leading-[1.3] text-white tracking-[-0.01em]">
           Fakultas Psikologi
         </p>
         {photos.length > 1 && (
