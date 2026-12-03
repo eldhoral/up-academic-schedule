@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useActionState, useEffect, useState, useTransition } from 'react'
+import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { TextSizeController } from '@/components/TextSizeController'
 import { signInAction, resetPasswordAction, type AuthState } from '@/app/actions/auth'
@@ -296,19 +297,20 @@ function LoginCarousel() {
   return (
     <div className="hidden lg:block relative w-[42%] shrink-0 overflow-hidden bg-[var(--tinta)]">
       {photos.map((src, i) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        // The panel is 42% wide and lg-only: sizes lets next/image serve a resized file, and lazy loading skips it on phones.
+        <Image
           key={src}
           src={src}
           alt={i === 0 ? 'Gedung Fakultas Psikologi, Universitas Pancasila' : ''}
-          className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out"
+          fill
+          sizes="42vw"
+          className="object-cover transition-opacity duration-700 ease-in-out"
           style={{ opacity: i === safeActive ? 1 : 0 }}
         />
       ))}
       <div className="absolute inset-0 bg-gradient-to-t from-[var(--tinta)]/85 via-[var(--tinta)]/10 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-[2.4rem]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/logo-universitas-pancasila.png" alt="Universitas Pancasila" width={254} height={250} className="block h-[3.6rem] w-auto" />
+        <Image src="/images/logo-universitas-pancasila.png" alt="Universitas Pancasila" width={254} height={250} className="block h-[3.6rem] w-auto" />
         <p className="mt-[0.6rem] text-[1.4rem] font-semibold leading-[1.3] text-white tracking-[-0.01em]">
           Fakultas Psikologi
         </p>
