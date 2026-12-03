@@ -14,7 +14,7 @@ export default async function RekapPage(props: PageProps<'/[prodi]/kuliah/rekap'
 
   const [{ data: academicYears }, { data: lecturers }] = await Promise.all([
     supabase.from('academic_years').select('*').order('id', { ascending: false }),
-    supabase.from('lecturers').select(LECTURER_COLUMNS).order('nama'),
+    supabase.from('lecturers').select(LECTURER_COLUMNS).eq('eksternal', false).order('nama'),
   ])
 
   const years = (academicYears as AcademicYear[]) ?? []
