@@ -67,8 +67,8 @@ export function RekapClient({
           value={selectedDosen}
           onValueChange={(v) => navigate({ dosen: v })}
           options={[
-            { value: 'all', label: `Semua dosen (${lecturers.length})` },
-            ...lecturers.map((l) => ({ value: l.kode_dosen, label: lecturerDisplayName(l) })),
+            { value: 'all', label: `Semua dosen (${index.length})` },
+            ...index.map((r) => ({ value: r.kode_dosen, label: r.nama })), // only dosen with jadwal this year (kiprat)
           ]}
           className="bg-[var(--cekung)] border border-[var(--garis-kuat)] rounded-[var(--r-kecil)] px-[0.53rem] py-[0.33rem] text-[0.93rem] min-h-[2.4rem] max-w-[18rem]"
         />
