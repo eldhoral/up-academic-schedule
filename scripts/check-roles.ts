@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { loadCurrentUser, canWrite, canManage, isDosen, isPenguji, ROLES, ROLE_LABEL } from '../src/lib/roles'
 import { generatePassword } from '../src/lib/password'
+import { bacaProfil, tandaiProfil } from '../src/lib/profil-header'
 import { usernameDosen } from '../src/lib/akun-dosen'
 import { alamatPemulihan, cekEmailPemulihan, cekUsername, emailLogin, namaLogin, namaTampil } from '../src/lib/login'
 
@@ -77,6 +78,38 @@ async function main() {
     const { client, calls } = fakeClient({ sub: 'u1', email: 'a@b.id' }, { role: 'SCHEDULER', prodi_access: 's2', kode_dosen: null })
     assert.deepEqual(await loadCurrentUser(client), { id: 'u1', email: 'a@b.id', role: 'SCHEDULER', prodiAccess: 's2', kodeDosen: null, berlakuSampai: null })
     assert.deepEqual(calls, { getClaims: 1, getUser: 0, profiles: 1 })
+  }
+
+  // The proxy's signed profiles row stands in for the query, but only when it is this user's and untampered.
+  {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key'
+    const row = { id: 'u1', role: 'SUPERADMIN', prodi_access: 's1', kode_dosen: null, berlaku_sampai: null }
+    const tanda = tandaiProfil(row)!
+    assert.deepEqual(bacaProfil(tanda), row)
+    assert.equal(bacaProfil(tanda, 'other-key'), null, 'signed with another key')
+    assert.equal(bacaProfil(tandaiProfil({ ...row, role: 'SUPERADMIN' }, 'attacker')), null, 'forged by a client')
+    const [body, sig] = tanda.split('.')
+    const lain = Buffer.from(JSON.stringify({ ...row, role: 'VIEWER' })).toString('base64url')
+    assert.equal(bacaProfil(`${lain}.${sig}`), null, 'body swapped under a valid signature')
+    assert.equal(bacaProfil(body), null, 'unsigned')
+    assert.equal(bacaProfil(null), null)
+
+    const viewer = { role: 'VIEWER', prodi_access: 's2', kode_dosen: null }
+    const pakai = fakeClient({ sub: 'u1', email: 'a@b.id' }, viewer)
+    assert.equal((await loadCurrentUser(pakai.client, tanda))?.role, 'SUPERADMIN', 'header row used')
+    assert.equal(pakai.calls.profiles, 0, 'no profiles query')
+
+    const orangLain = fakeClient({ sub: 'u9' }, viewer)
+    assert.equal((await loadCurrentUser(orangLain.client, tanda))?.role, 'VIEWER', "another user's header is ignored")
+    assert.equal(orangLain.calls.profiles, 1)
+
+    const palsu = fakeClient({ sub: 'u1' }, viewer)
+    assert.equal((await loadCurrentUser(palsu.client, `${lain}.${sig}`))?.role, 'VIEWER', 'a tampered header is ignored')
+    assert.equal(palsu.calls.profiles, 1)
+
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY
+    assert.equal(tandaiProfil(row), null, 'no key: no header')
+    assert.equal(bacaProfil(tanda), null, 'no key: nothing trusted')
   }
 
   // Signed out: no profile query at all.

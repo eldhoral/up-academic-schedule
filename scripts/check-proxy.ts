@@ -21,6 +21,12 @@ async function main() {
     const r = await updateSession(new NextRequest(`http://localhost${path}`))
     assert.equal(r.headers.get('location'), null, `${path} passes through`)
   }
+  // A profile header sent by the client never reaches the page (only the proxy may set it, see profil-header.ts).
+  {
+    const r = await updateSession(new NextRequest('http://localhost/jadwal-dosen/abc', { headers: { 'x-krs-profil': 'forged.sig' } }))
+    assert.ok(!(r.headers.get('x-middleware-override-headers') ?? '').split(',').includes('x-krs-profil'), 'client header dropped')
+    assert.equal(r.headers.get('x-middleware-request-x-krs-profil'), null)
+  }
   // ...but only under that exact prefix.
   // ...and the password page is for a signed-in user (the reset link signs them in first).
   for (const path of ['/jadwal-dosenx', '/jadwal-dosen', '/atur-kata-sandi']) {

@@ -2,8 +2,11 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { eksternalAktif, halamanDosen } from '@/lib/penilaian/akses'
 import { AKTIF_COOKIE } from '@/lib/sesi-aktif'
+import { PROFIL_HEADER, tandaiProfil } from '@/lib/profil-header'
 
 export async function updateSession(request: NextRequest) {
+  // Only this proxy may set the profile header (see profil-header.ts): drop any copy the client sent.
+  request.headers.delete(PROFIL_HEADER)
   let supabaseResponse = NextResponse.next({
     request,
   })
@@ -86,9 +89,10 @@ export async function updateSession(request: NextRequest) {
     // A DOSEN or EKSTERNAL account sees only its grading pages. Deny by default, so a new staff page, export
     // route or action POST can't reach it. RLS (is_staff) still guards the data underneath.
     // The EKSTERNAL list is the narrower one: a page open to neither skips nothing, a page open to both needs no role check.
-    // ponytail: one profiles read per staff request; move the role into a JWT claim if that shows up in latency.
+    // One profiles read per staff request, handed on to getCurrentUser so the page doesn't repeat it.
+    // ponytail: a JWT claim (Supabase access token hook) would drop this read too, at the cost of role changes waiting for a token refresh.
     if (user && !isMasuk && !halamanDosen(pathname, 'EKSTERNAL')) {
-      const { data: profile, error } = await supabase.from('profiles').select('role, berlaku_sampai').eq('id', user.sub).maybeSingle()
+      const { data: profile, error } = await supabase.from('profiles').select('role, berlaku_sampai, prodi_access, kode_dosen').eq('id', user.sub).maybeSingle()
       // Not a redirect to /masuk: a signed-in user there is sent straight back, which would loop.
       if (error) return withCookies(new NextResponse('Gagal memeriksa akun. Muat ulang halaman.', { status: 503 }), supabaseResponse)
       if (profile?.role === 'EKSTERNAL' && !(profile.berlaku_sampai && eksternalAktif(profile.berlaku_sampai))) {
@@ -97,6 +101,11 @@ export async function updateSession(request: NextRequest) {
       }
       const blocked = tolakDosen(request, profile?.role)
       if (blocked) return withCookies(blocked, supabaseResponse)
+      const tanda = profile && tandaiProfil({ id: user.sub, ...profile })
+      if (tanda) {
+        request.headers.set(PROFIL_HEADER, tanda)
+        supabaseResponse = withCookies(NextResponse.next({ request }), supabaseResponse)
+      }
     }
   } catch (err) {
     // Fail closed: an auth check that throws must not let the request through.
