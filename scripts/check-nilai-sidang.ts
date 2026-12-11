@@ -252,23 +252,23 @@ function fakeAdmin(r: { ada?: Hasil; create?: Hasil; profil?: Hasil; insert?: Ha
     from: (t: string) => ({
       select: (s: string) => (s === 'kode_dosen' ? chain(`${t}:pemilik`, r.pemilik) : chain(t, r.ada)).select(s),
       update: (v: unknown) => chain(t, r.profil).update(v),
-      insert: (v: unknown) => chain(t, r.insert).insert(v),
+      insert: (v: unknown) => chain(t, t === 'profiles' ? r.profil : r.insert).insert(v),
     }),
     auth: { admin: {
-      createUser: async (v: { email: string }) => { log.push(`createUser(${v.email})`); return { data: { user: { id: 'u-baru' } }, error: null, ...r.create } },
+      createUser: async (v: { email: string }) => { log.push(`createUser(${v.email})`); return { data: { user: { id: 'u-baru', email: v.email } }, error: null, ...r.create } },
       deleteUser: async (id: string) => { log.push(`deleteUser(${id})`); return { data: null, error: null, ...r.hapus } },
     } },
   }
   return { admin: admin as unknown as SupabaseClient, log }
 }
 async function cekEnsure() {
-  // New: one profile update with role + kode + berlaku_sampai = tanggal + 1, then the akun row.
+  // New: one profile insert (no trigger makes it) with role + kode + berlaku_sampai = tanggal + 1, then the akun row.
   {
     const { admin, log } = fakeAdmin({})
     const res = await ensureAkunEksternal(admin, 'EXT-01', '2026-11-20', '2026-11-14')
     assert.ok(res.created && res.username === 'eks-ext01-201126' && res.password.length === 10)
     assert.ok(log.includes('createUser(eks-ext01-201126@penguji.local)'), log.join('\n'))
-    assert.ok(log.some((l) => l.startsWith('profiles.update(') && l.includes('"role":"EKSTERNAL"') && l.includes('"kode_dosen":"EXT-01"') && l.includes('"berlaku_sampai":"2026-11-21"')), log.join('\n'))
+    assert.ok(log.some((l) => l.startsWith('profiles.insert(') && l.includes('"id":"u-baru"') && l.includes('"email":"eks-ext01-201126@penguji.local"') && l.includes('"role":"EKSTERNAL"') && l.includes('"kode_dosen":"EXT-01"') && l.includes('"berlaku_sampai":"2026-11-21"')), log.join('\n'))
     assert.ok(log.some((l) => l.startsWith('akun_eksternal.insert(') && l.includes('"username":"eks-ext01-201126"')), log.join('\n'))
     assert.ok(!log.some((l) => l.startsWith('deleteUser')))
   }
@@ -279,7 +279,7 @@ async function cekEnsure() {
     assert.ok(!log.some((l) => l.startsWith('createUser')))
     assert.ok(log.includes('profiles.lt("berlaku_sampai","2026-11-21")'), log.join('\n'))
   }
-  // Profile update fails: the VIEWER user is deleted, the error surfaces.
+  // Profile insert fails: the login is deleted, the error surfaces.
   {
     const { admin, log } = fakeAdmin({ profil: { error: { message: 'boom' } } })
     await assert.rejects(ensureAkunEksternal(admin, 'EXT-01', '2026-11-20', '2026-11-14'))

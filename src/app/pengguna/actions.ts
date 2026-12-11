@@ -103,7 +103,8 @@ export async function createUserAction(_prev: FormState, formData: FormData): Pr
   })
   if (error) return { error: error.code === 'email_exists' ? `Username ${login.username} sudah dipakai.` : humanDbError(error) }
 
-  const { error: roleError } = await admin.from('profiles').update({ role, ...access.fields }).eq('id', data.user.id)
+  // No trigger makes the profile (20261211000001): a login only gets a role here.
+  const { error: roleError } = await admin.from('profiles').insert({ id: data.user.id, email: data.user.email ?? '', role, ...access.fields })
   if (roleError) {
     // No orphan login without a profile of the right role.
     await admin.auth.admin.deleteUser(data.user.id)

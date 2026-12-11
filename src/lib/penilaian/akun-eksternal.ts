@@ -52,18 +52,18 @@ export async function ensureAkunEksternal(admin: SupabaseClient, kode: string, t
   }
 
   const userId = data.user.id
-  // No half-made login left behind: handle_new_user made it a VIEWER, which is staff.
+  // No half-made login left behind.
   const hapus = async () => {
     const { error: e } = await admin.auth.admin.deleteUser(userId)
     if (e) throw new Error(`Akun ${username} gagal dibuat dan gagal dihapus (${humanDbError(e)}). Hapus akun ini dari halaman Pengguna.`)
   }
 
-  // Role, kode and expiry in ONE update: the DB checks tie them together. prodi_access 'all': one day login serves
-  // that dosen's S1 and S2 sidang alike (S2 since kiprat 2026-11-27); an examiner's pages never read it.
+  // No trigger makes the profile (20261211000001). Role, kode and expiry in ONE insert: the DB checks tie them
+  // together. prodi_access 'all': one day login serves that dosen's S1 and S2 sidang alike (S2 since kiprat
+  // 2026-11-27); an examiner's pages never read it.
   const { error: profilError } = await admin
     .from('profiles')
-    .update({ role: 'EKSTERNAL', kode_dosen: kode, berlaku_sampai: berlaku, prodi_access: 'all' })
-    .eq('id', userId)
+    .insert({ id: userId, email: data.user.email ?? '', role: 'EKSTERNAL', kode_dosen: kode, berlaku_sampai: berlaku, prodi_access: 'all' })
   if (profilError) {
     await hapus()
     throw new Error(humanDbError(profilError))
