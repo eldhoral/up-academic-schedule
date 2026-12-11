@@ -531,7 +531,7 @@ function ResetPasswordModal({ user, onClose }: { user: Profile; onClose: () => v
         ) : (
           <div className="mb-[1rem]">
             <p className="text-[0.93rem] text-[var(--tinta-2)] mb-[0.6rem]">
-              Kata sandi baru untuk <strong>{user.email}</strong>. Kata sandi lama langsung tidak berlaku.
+              Kata sandi baru untuk <strong>{user.email}</strong>. Kata sandi lama langsung tidak berlaku, dan akun ini keluar dari semua perangkat.
             </p>
             <Field label="Kata sandi baru">
               <input

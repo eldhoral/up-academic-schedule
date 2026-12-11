@@ -222,6 +222,9 @@ export async function resetPasswordAction(userId: string, password: string): Pro
   const admin = createAdminClient()
   const { data, error } = await admin.auth.admin.updateUserById(userId, { password })
   if (error) return { error: humanDbError(error) }
+  // A new password alone leaves every signed-in session working, a stolen one too: end them all.
+  const { error: sesiError } = await admin.rpc('akhiri_sesi_akun', { p_user: userId })
+  if (sesiError) return { error: `Kata sandi sudah diganti, tetapi sesi yang sedang masuk gagal diakhiri (${humanDbError(sesiError)}). Coba atur ulang lagi.` }
 
   // Like the auth events in src/app/actions/auth.ts: an UPDATE on "auth", best-effort. Never the password.
   const { error: logError } = await admin.from('audit_log').insert({

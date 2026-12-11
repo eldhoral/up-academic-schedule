@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { cookies, headers } from 'next/headers'
+import { cookies } from 'next/headers'
 import { AKTIF_COOKIE, aktifCookieOptions, sedangDipakai } from '@/lib/sesi-aktif'
 import { loadMenitIdle } from '@/lib/settings'
 import { humanDbError } from '@/lib/db-error'
@@ -138,8 +138,10 @@ export async function resetPasswordAction(input: string): Promise<AuthState> {
     }
   }
 
-  const headerStore = await headers()
-  const origin = headerStore.get('origin') || 'http://localhost:3000'
+  // Never the request's Origin or Host: a caller sets those, and the mailed link would hand the token to their host.
+  // SITE_URL for a self-hosted (Docker) deploy; Vercel sets VERCEL_PROJECT_PRODUCTION_URL (the production domain).
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  const origin = process.env.SITE_URL || (vercel ? `https://${vercel}` : 'http://localhost:3000')
 
   // Supabase's own mailer delivers only to the project's team members, so the client never got the mail
   // (kiprat 2026-11-30): the link is made here and sent through the app's Gmail SMTP, like the revisi mail.
